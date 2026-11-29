@@ -3,6 +3,7 @@ export const DEFAULT_STATE = Object.freeze({
   page: 'overview', metric: 'volume', range: '7d', status: 'all',
   agent: 'all', source: 'all', search: '', chart: 'line', groupBy: 'time', selectedRunId: null, showHealth: false,
   minDuration: null, minCost: null, minTokens: null,
+  outcome:'all',version:'all',environment:'all',toolErrors:false,serviceView:'',
 });
 
 const AGENT_NAMES = ['Research agent', 'Support agent', 'Code agent', 'Orchestrator'];
@@ -25,6 +26,10 @@ export function getFilteredRuns(runs, state = DEFAULT_STATE) {
     if (!Number.isFinite(stamp(run)) || stamp(run) < cutoff) return false;
     if (state.agent && state.agent !== 'all' && run.agent !== state.agent) return false;
     if (state.status && state.status !== 'all' && run.status !== state.status) return false;
+    if (state.outcome && state.outcome !== 'all' && run.outcome !== state.outcome) return false;
+    if (state.version && state.version !== 'all' && run.agentVersion !== state.version) return false;
+    if (state.environment && state.environment !== 'all' && run.environment !== state.environment) return false;
+    if (state.toolErrors && !(run.spans||[]).some(span=>span.type==='tool'&&span.status==='error')) return false;
     for (const [filter, field] of [['minDuration', 'duration'], ['minCost', 'cost'], ['minTokens', 'tokens']]) {
       if (measured(state[filter]) && (!measured(run[field]) || run[field] <= state[filter])) return false;
     }
@@ -34,8 +39,8 @@ export function getFilteredRuns(runs, state = DEFAULT_STATE) {
       if (!['mock', 'recorded'].includes(state.source) && run.source !== state.source) return false;
     }
     if (needle) {
-      const haystack = [run.id, run.title, run.agent, run.model, run.error,
-        ...(run.transcript || []).map(message => message.content)].join(' ').toLowerCase();
+      const haystack = [run.id,run.originalId,run.traceId,run.conversationId,run.ticketId,run.title,run.agent,run.model,run.error,run.agentVersion,run.scenario,
+        ...(run.transcript || []).map(message => message.content),...(run.spans||[]).flatMap(span=>[span.name,span.status==='error'?span.output:''])].join(' ').toLowerCase();
       if (!haystack.includes(needle)) return false;
     }
     return true;

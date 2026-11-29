@@ -81,7 +81,7 @@ export function applyCollectionRules(runs,rules=DEFAULT_COLLECTION_RULES) {
     try {run=structuredClone(input);} catch {throw new Error('Imported runs must contain serializable log data.');}
     if (!rule) {unmatchedRules++;output.push(run);continue;}
     if (!rule.collectMessages && run.titleFromMessages === true && run.title!=='Imported run') {run.title='Imported run';titlesOmitted++;}
-    if (rule.redactSecrets) for (const key of ['title','agent','model']) cleanField(run,key);
+    if (rule.redactSecrets) for (const key of ['title','agent','model','agentVersion','conversationId','ticketId','channel','scenario']) cleanField(run,key);
     if (Array.isArray(run.transcript)) {
       const kept=run.transcript.filter(message=>rule.collectMessages && (rule.collectTools || message?.role!=='tool'));
       report.omittedMessages+=run.transcript.length-kept.length;

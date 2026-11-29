@@ -1,0 +1,130 @@
+{
+  "schema": "signal.agent.v1",
+  "agent": {
+    "name": "Northstar Care",
+    "environment": "test",
+    "testData": true
+  },
+  "runs": [
+    {
+      "id": "run-c9a29a77-c2bb-4f99-b306-703f9c8c2902",
+      "traceId": "trace-fcae78aa-c0c0-4a6b-8b5f-73b95049ae30",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T21:46:01.483Z",
+      "model": "gpt-4.1-mini",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "interactive",
+      "conversationId": "conversation-6578cd2b-d8f3-4667-a842-3bfb6d2ce5ca",
+      "channel": "web",
+      "outcome": "unknown",
+      "outcomeSource": "application",
+      "status": "error",
+      "duration": 17.409430959,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn’t complete this request. Please try again or contact the support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-020e4cb8-89f6-4e19-b7d1-b12e4172b359",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "error",
+          "start": 0,
+          "duration": 17.409430959,
+          "input": "Where is my order NS-1001?",
+          "output": "I couldn’t complete this request. Please try again or contact the support team."
+        },
+        {
+          "id": "span-be5ff29b-a9db-45fe-bab1-89f3f99d4f30",
+          "parentId": "span-020e4cb8-89f6-4e19-b7d1-b12e4172b359",
+          "name": "gpt-4.1-mini · request 1",
+          "type": "llm",
+          "status": "error",
+          "start": 0.010664417000000015,
+          "duration": 17.397065792000003,
+          "input": "1 context items",
+          "output": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+          "attempt": 1,
+          "error": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/."
+        }
+      ],
+      "error": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+      "ticketId": null
+    },
+    {
+      "id": "run-09b144d7-60dc-41fd-ae55-8a6335f170c5",
+      "traceId": "trace-922d4eaa-b538-45fd-a1af-82c34efb902a",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T21:47:04.303Z",
+      "model": "gpt-6-luna",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "interactive",
+      "conversationId": "conversation-201ade6f-2ecd-4465-a1af-a9fb9c573025",
+      "channel": "web",
+      "outcome": "unknown",
+      "outcomeSource": "application",
+      "status": "error",
+      "duration": 2.046942209,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn’t complete this request. Please try again or contact the support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-c457fd32-347f-4a36-8c91-80bf3856413b",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "error",
+          "start": 0,
+          "duration": 2.046942209,
+          "input": "Where is my order NS-1001?",
+          "output": "I couldn’t complete this request. Please try again or contact the support team."
+        },
+        {
+          "id": "span-c37ef45f-2ec9-4e7d-9e29-d27bd0ce4aec",
+          "parentId": "span-c457fd32-347f-4a36-8c91-80bf3856413b",
+          "name": "gpt-6-luna · request 1",
+          "type": "llm",
+          "status": "error",
+          "start": 0.010175000000000012,
+          "duration": 2.033702834,
+          "input": "1 context items",
+          "output": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+          "attempt": 1,
+          "error": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/."
+        }
+      ],
+      "error": "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+      "ticketId": null
+    }
+  ]
+}
