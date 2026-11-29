@@ -92,6 +92,7 @@ Use **Import your logs**, **Data sources**, or **Add context**. Before adding an
 - `dist/care/`: the exported keyless customer service agent; its shared core comes from the Northstar repository.
 - `dist/format.js`: measurement-aware duration formatting, including fast local executions.
 - `dist/connection.js`, `dist/onboarding.js`: validated agent feeds, reviewed onboarding, deduplication, and browser polling.
+- `dist/workspace.js`: versioned browser persistence, shared capture updates, and protection against stale-tab saves.
 - `dist/styles.css`, `dist/conversation.css`, `dist/controls.css`: responsive central conversation and side canvas.
 - `vercel.json`: Vercel static hosting configuration; publishes only `dist/`.
 

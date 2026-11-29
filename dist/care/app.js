@@ -51,3 +51,12 @@ document.querySelector('#export').addEventListener('click',async()=>{
   const capture=MODE==='browser'?feed():await (await fetch('/api/signal')).json();
   const url=URL.createObjectURL(new Blob([JSON.stringify(capture,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='northstar-care-runs.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
+
+document.querySelector('#view-feed').addEventListener('click',async()=>{
+  try{
+    const capture=MODE==='browser'?feed():await (await fetch('/api/signal')).json();
+    const dialog=document.createElement('dialog');dialog.className='capture-dialog';dialog.setAttribute('aria-label','Captured agent feed');
+    const heading=document.createElement('h2');heading.textContent='Captured agent feed';const close=document.createElement('button');close.textContent='Close capture';close.addEventListener('click',()=>dialog.close());
+    const pre=document.createElement('pre');pre.textContent=JSON.stringify(capture,null,2);dialog.append(heading,close,pre);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  }catch(error){bubble(error.message,'error');}
+});

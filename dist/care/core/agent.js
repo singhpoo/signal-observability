@@ -52,7 +52,7 @@ export async function runLocalSupport(input,{version='v2',scenario='interactive'
       const order=await invoke('lookup_order',{orderId},()=>findOrder(orderId)||{found:false});
       if(order.error){output=await handoff('I couldn’t check the order because the lookup timed out.');}
       else if(order.found===false){output={reply:`I couldn’t find ${orderId}. Please check the order number and send it again so I can help.`,outcome:'needs_information'};}
-      else if(request==='handoff'){output=await handoff(`You’d like a person to review ${orderId}.`);}
+      else if(request==='handoff'){output=await handoff(order.status==='delayed'?`${orderId} is delayed and its carrier update is pending.`:`You’d like a person to review ${orderId}.`);}
       else if(request==='return'||request==='refund'){
         const policy=await invoke('check_return_eligibility',{orderId},()=>returnEligibility(orderId));
         if(!policy.eligible){output=await handoff(`${orderId} is outside the standard ${RETURN_WINDOW_DAYS}-day return window or is not yet delivered. A person can review an exception.`);}

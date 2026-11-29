@@ -4,9 +4,9 @@ Date: November 29, 2026. Agent: [Northstar Care](https://github.com/singhpoo/nor
 
 ## Evidence and limits
 
-The agent uses the actual OpenAI Agents SDK, application-owned order/return/refund-draft/handoff tools, and a measured execution recorder. All business inputs and orders are fictional. Its API access checks produced two recorded HTTP 429 credit-exhaustion failures. These are actual failed executions, not synthetic successful conversations. No tools ran before those requests failed; token usage, cost, and customer outcomes remain unknown. An earlier attempt failed to save because of a recorder path bug and is excluded from all counts.
+The default agent uses a bounded local rule engine, application-owned order/return/refund-draft/handoff tools, and a measured execution recorder. All business inputs and orders are fictional. Local Node and browser workflows need no API key and make no model calls. No production customer data or product CSAT was collected.
 
-The API project needs credits before successful live customer conversations and the six-case scenario suite can be verified. SDK-loop tests use clearly synthetic model adapters and temporary logs; they are not evidence of live model behavior. No production customer data or product CSAT was collected.
+The optional OpenAI Agents SDK implementation remains separate. Its earlier access checks produced two recorded HTTP 429 credit-exhaustion failures. No tools ran before those requests failed; token usage, cost, and customer outcomes remain unknown. An earlier attempt failed to save because of a recorder path bug and is excluded from all counts. SDK-loop tests use clearly synthetic model adapters and temporary logs; they are not evidence of live model behavior.
 
 ## Observed friction and resulting changes
 
@@ -41,4 +41,22 @@ Inspecting this evidence exposed two additional product issues. First, missing A
 
 The browser capture source uses explicit preview and connection, stable-ID upserts, source/runtime filters, and the existing collection policies. The default workflow needs no model key or remote ingestion service. The earlier requirement to fund an API project no longer applies to this keyless workflow.
 
-Remaining verification is browser interaction with the keyless agent and its Signal views, followed by publication of the current static build. The browser was handed to the user for Vercel identity verification and has not yet been returned; no browser verification of the new keyless edition is claimed at this point.
+## Hands-on keyless browser verification
+
+Executed the six sample conversations in v1 and v2 through the browser agent. The captured-feed dialog showed twelve actual executions and 24 tool attempts. Signal previewed the local rule runtime, test environment, twelve reported outcomes, and zero execution failures before connection. The connected view stayed scoped to this browser source, separate from the Node and historical API captures.
+
+As a PM, asked “How many customer requests did Northstar Care resolve?” Signal returned three answered, five human-review, two needs-information, and two pending-approval conversations. As a developer, asked “Which tools failed?” Signal showed two failed attempts and one recovered execution. Inspecting the v2 timeout showed the failed lookup and successful retry with the same call ID. Version comparison showed one answered case in v1 versus two in v2, with an explicit small-sample qualification.
+
+Then sent “I would like a refund.” followed by “NS-1004” in the same conversation. The agent first requested the missing order number, then prepared a $32 refund draft requiring human approval. Signal followed the new captures and reported fourteen runs across thirteen conversations: three answered, five human-review, three pending-approval, and two needs-information outcomes. The developer view showed 27 tool attempts, two failed attempts, and one recovered execution. Repeated reloads preserved these counts and the selected source without reopening setup. API usage stayed N/A.
+
+This exercise exposed and fixed additional friction:
+
+- An existing connection could refresh the workspace while a different source was being previewed. Polling now waits while the source dialog is open.
+- The browser agent’s feed link targeted the Node-only endpoint. It now opens the actual captured JSON in an accessible dialog.
+- The delayed-order handoff used a generic explanation. It now includes the captured delay and pending carrier update.
+- Returning from the agent repeated setup, and an older open Signal tab could overwrite a newer workspace. Returning to a connected source now resumes its evidence; versioned storage, merged capture identities, removal tombstones, and storage-event updates protect the shared browser workspace.
+- Feed URL setup competed with the keyless path. The primary controls now open the customer agent and preview browser captures, with other feeds under an optional disclosure.
+
+Signal’s 131 automated tests and syntax checks passed after these changes. Northstar’s twelve tests passed, including keyless execution with network access forbidden and the grounded delayed-order handoff. The exported browser edition identifies Northstar source commit `96a4a1952c9b2aea98b653972d396df29110b2fb` with a clean source tree.
+
+Publication and verification of this current static build remain outstanding; the existing public deployment predates the keyless edition.

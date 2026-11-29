@@ -8,8 +8,9 @@ import { createControlViews } from './control-views.js';
 import { buildBuckets, aggregateMetric, chartScale } from './charts.js';
 import {createServiceViews,interpretServiceQuery,isServiceRun,OUTCOMES} from './service.js';
 import {createAgentConnection} from './onboarding.js';
-import {mergeAgentRuns} from './connection.js';
+import {mergeAgentRuns,validateEndpoint} from './connection.js';
 import {formatDuration} from './format.js';
+import {WORKSPACE_KEY,readWorkspace,writeWorkspace,restoreCaptures} from './workspace.js';
 
 const paths = {
   pulse:'M3 12h4l3-8 4 16 3-8h4', grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -44,9 +45,9 @@ const pageLabel = {overview:'Overview',runs:'Agent logs',analytics:'Analytics',a
 const metricLabel = {volume:'Run activity',latency:'Response latency',cost:'Recorded cost',errors:'Failed runs',tokens:'Token usage'};
 const agentIcon = name => /research/i.test(name)?'globe':/support/i.test(name)?'headset':/code/i.test(name)?'code':'layers';
 const agentColor = name => AGENTS.find(a=>a.name===name)?.color||'#b9f4c8';
-const storageKey = 'signal-workspace-v1';
-let stored={};try{stored=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch{}
-let imported=[];try{if(Array.isArray(stored.imported)&&stored.imported.length) imported=parseLogFile(JSON.stringify(stored.imported),'restored.json').map((run,i)=>({...run,id:typeof stored.imported[i]?.id==='string'&&/^import-[a-zA-Z0-9-]{1,150}$/.test(stored.imported[i].id)?stored.imported[i].id:`import-${crypto.randomUUID()}`}));}catch{}
+const storageKey=WORKSPACE_KEY;
+let stored={};try{stored=readWorkspace(localStorage);}catch{}
+let imported=[];try{imported=restoreCaptures(stored.imported);}catch{}
 let data=[...SEED_RUNS,...imported];
 let alerts=Array.isArray(stored.alerts)?stored.alerts.filter(r=>r&&typeof r.id==='string'&&typeof r.agent==='string'&&Number.isFinite(r.threshold)&&['errorRate','latency','cost','tokens'].includes(r.metric)).slice(0,100):structuredClone(DEFAULT_ALERTS);
 let workbooks=Array.isArray(stored.workbooks)?stored.workbooks.filter(w=>w&&typeof w.id==='string'&&typeof w.name==='string').slice(0,100):structuredClone(SEED_WORKBOOKS).map(w=>({...w,template:true}));
@@ -75,7 +76,14 @@ const root=document.querySelector('#app');
 const allAgents=()=>[...new Set(data.map(r=>r.agent))];
 const filtered=()=>getFilteredRuns(data,state);
 const shownCount=()=>state.page==='conversations'?filtered().filter(r=>r.transcript.length).length:filtered().length;
-const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify({state:{...state,selectedRunId:null},messages:messages.slice(-40),imported,alerts,workbooks,collectionRules,lastEvidenceState,connection:onboarding?.persisted||null}));storageHealthy=true;return true;}catch{storageHealthy=false;const status=document.querySelector('#storage-status');if(status)status.innerHTML=`${icon('alert')}Session only · browser storage is unavailable`;toast('Storage is full. Changes are available for this session.');return false;}};
+const save=(options={})=>{try{
+  const previousCount=imported.length;
+  const saved=writeWorkspace(localStorage,{state:{...state,selectedRunId:null},messages:messages.slice(-40),imported,alerts,workbooks,collectionRules,lastEvidenceState,connection:onboarding?.persisted||null},options);
+  imported=saved.imported;data=[...SEED_RUNS,...imported];storageHealthy=true;
+  if(imported.length!==previousCount&&document.querySelector('#workspace'))renderWorkspace();
+  return true;
+}catch{storageHealthy=false;const status=document.querySelector('#storage-status');if(status)status.innerHTML=`${icon('alert')}Session only · browser storage is unavailable`;toast('Storage is full. Changes are available for this session.');return false;}};
+
 function toast(text){const el=document.querySelector('#toast');el.textContent=text;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),4000);}
 
 function shell(){
@@ -219,7 +227,7 @@ function openSources(){
 }
 function clearImports(){
   onboarding?.disconnect();imported=[];data=[...SEED_RUNS];state={...DEFAULT_STATE};
-  shell();save();openSources();toast('Imported records removed from this browser. Your source files are unchanged.');
+  shell();save({replaceImports:true});openSources();toast('Imported records removed from this browser. Your source files are unchanged.');
 }
 
 root.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-run],[data-agent-bar],[data-action]');if(!b)return;
@@ -336,7 +344,7 @@ function confirmImport(){
   const merged=mergeAgentRuns(imported,runs);imported=merged.runs;data=[...SEED_RUNS,...imported];pendingImport=null;
   state={...DEFAULT_STATE,page:runs.some(r=>r.transcript.length)?'conversations':'runs',source:'imported',range:'all',runtime:runs.length&&runs.every(run=>run.runtime===runs[0].runtime)?runs[0].runtime||'all':'all',agent:runs.every(r=>r.agent===runs[0].agent)?runs[0].agent:'all'};
   conversationLimit=12;shell();
-  messages.push({role:'assistant',understood:'Let’s start with what you’ve captured.',content:`I reviewed ${runs.length} records: ${merged.added} new, ${merged.updated} updated, and ${merged.unchanged} already available. I’ve kept their messages and recorded measurements together. You can ask what happened, inspect a conversation, or check what wasn’t captured.`,suggestions:['Can I trust this data?','Show conversations','Show cost'],updated:`${pageLabel[state.page]} · ${runs.length} ${runs.length===1?'record':'records'} ready`});renderChat();const persisted=save();toast(persisted?`${merged.added} new, ${merged.updated} updated, ${merged.unchanged} unchanged. Your original file is unchanged.`:'Added for this session only. Browser storage is full. Export your records to keep a copy.');
+  messages.push({role:'assistant',understood:'Let’s start with what you’ve captured.',content:`I reviewed ${runs.length} records: ${merged.added} new, ${merged.updated} updated, and ${merged.unchanged} already available. I’ve kept their messages and recorded measurements together. You can ask what happened, inspect a conversation, or check what wasn’t captured.`,suggestions:['Can I trust this data?','Show conversations','Show cost'],updated:`${pageLabel[state.page]} · ${runs.length} ${runs.length===1?'record':'records'} ready`});renderChat();const persisted=save({restoreImports:true});toast(persisted?`${merged.added} new, ${merged.updated} updated, ${merged.unchanged} unchanged. Your original file is unchanged.`:'Added for this session only. Browser storage is full. Export your records to keep a copy.');
 }
 window.addEventListener('resize',()=>{if(state.selectedRunId)renderDetail();});
 shell();
@@ -352,4 +360,17 @@ onboarding=createAgentConnection({escape,icon,initial:stored.connection,getRuns:
 }});
 onboarding.nodes();
 const connectRequest=new URLSearchParams(location.search).get('connect');
-if(connectRequest){try{onboarding.setEndpoint(connectRequest);openSources();}catch(error){toast(error.message);}}
+if(connectRequest){try{const endpoint=validateEndpoint(connectRequest);const connected=onboarding.connection;if(connected?.endpoint!==endpoint){onboarding.setEndpoint(endpoint);openSources();}else if(state.connectionId!==connected.sourceId){update({...DEFAULT_STATE,page:'overview',source:'imported',range:'all',agent:connected.name,runtime:connected.runtime||'all',connectionId:connected.sourceId||'all',serviceView:'outcomes'},{scroll:true});}}catch(error){toast(error.message);}}
+
+window.addEventListener('storage',event=>{
+  if(event.key!==storageKey||!event.newValue)return;
+  try{
+    const shared=JSON.parse(event.newValue);if(!Array.isArray(shared.imported))return;
+    imported=restoreCaptures(shared.imported);data=[...SEED_RUNS,...imported];
+    if(Array.isArray(shared.alerts))alerts=shared.alerts;
+    if(Array.isArray(shared.workbooks))workbooks=shared.workbooks;
+    if(Array.isArray(shared.collectionRules)&&shared.collectionRules.length)collectionRules=shared.collectionRules;
+    if(shared.connection===null)onboarding?.disconnect({persist:false});
+    renderWorkspace();renderDetail();
+  }catch{}
+});
