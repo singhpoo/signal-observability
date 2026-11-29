@@ -22,6 +22,15 @@ function number(value) {
   return Number.isFinite(result) && result >= 0 ? result : null;
 }
 
+function identifier(...values) {
+  for (const value of values) {
+    if (typeof value !== 'string' || !value.trim()) continue;
+    if (value.length > 256) throw new Error('A correlation identifier exceeds the 256 character limit.');
+    return value.trim();
+  }
+  return undefined;
+}
+
 function contentText(content) {
   if (object(content) && Array.isArray(content.parts)) return contentText(content.parts);
   if (object(content) && typeof content.text === 'string') return string(content.text);
@@ -95,6 +104,9 @@ function spans(value) {
   return value.map((span, index) => {
     if (!object(span)) throw new Error(`Span ${index + 1} must be an object.`);
     return {
+      id:identifier(span.id,span.spanId,span.span_id),
+      parentId:identifier(span.parentId,span.parentSpanId,span.parent_id,span.parent_span_id),
+      callId:identifier(span.callId,span.call_id),
       name:string(span.name || span.tool || `Step ${index + 1}`, '', 240),
       type:['llm','tool','agent'].includes(span.type) ? span.type : 'agent',
       status:status(span.status, Boolean(span.error)),
@@ -102,6 +114,8 @@ function spans(value) {
       start:number(span.start) ?? 0,
       input:string(span.input),
       output:string(span.output ?? span.error),
+      ...(typeof span.outputCaptured === 'boolean' ? {outputCaptured:span.outputCaptured} : {}),
+      ...(typeof span.captureWarning === 'string' && span.captureWarning.trim() ? {captureWarning:string(span.captureWarning,'',500)} : {}),
     };
   });
 }
@@ -177,25 +191,27 @@ function chatGPTConversation(value) {
   if (!branch.length) throw new Error('This ChatGPT conversation has no readable messages on its selected branch.');
   return {
     ...value,
+    originalId:identifier(value.originalId,value.conversation_id,value.id),
     agent:value.agent || 'ChatGPT',
     timestamp:value.timestamp ?? value.create_time,
     messages:branch,
   };
 }
 
-function codexRollout(events) {
+function codexRollout(events,stats) {
   const groups = [], byTurn = new Map(), calls = new Map();
-  let active = null, sessionTime = null, model = null;
+  let active = null, sessionTime = null, sessionId, traceId, model = null;
   const create = turnId => {
     if (turnId && byTurn.has(turnId)) return byTurn.get(turnId);
     // Some exports begin with a user item before the first turn_context. Its
     // later turn ID belongs to that pending request, rather than a new run.
     if (turnId && active && !active._turnId && !active._complete) {
       active._turnId=turnId;
+      active.originalId=identifier(turnId) || active.originalId;
       byTurn.set(turnId,active);
       return active;
     }
-    const group = {agent:'Codex',timestamp:null,model,transcript:[],spans:[],_fallback:[],_turnId:turnId || null,_complete:false};
+    const group = {agent:'Codex',originalId:identifier(turnId,sessionId),traceId,timestamp:null,model,transcript:[],spans:[],_fallback:[],_turnId:turnId || null,_complete:false};
     groups.push(group);
     if (turnId) byTurn.set(turnId,group);
     return group;
@@ -212,30 +228,35 @@ function codexRollout(events) {
     return object(output) && (output.is_error === true || output.isError === true);
   };
   events.forEach((event,order) => {
-    if (!object(event) || !object(event.payload)) return;
+    if (!object(event) || !object(event.payload)) {stats.skippedEvents++;return;}
     const payload = event.payload;
-    if (event.type === 'session_meta') {sessionTime=event.timestamp ?? payload.timestamp;return;}
+    if (event.type === 'session_meta') {sessionTime=event.timestamp ?? payload.timestamp;sessionId=identifier(payload.session_id,payload.id);traceId=identifier(payload.traceId,payload.trace_id);return;}
     if (event.type === 'turn_context' || (event.type === 'event_msg' && payload.type === 'task_started')) {
       active = payload.turn_id ? create(payload.turn_id) : current();
       active.timestamp ??= payload.started_at ?? event.timestamp;
+      active.traceId ??= identifier(payload.traceId,payload.trace_id);
+      active.parentId ??= identifier(payload.parentId,payload.parent_id,payload.parent_span_id);
       if (typeof payload.model === 'string') active.model = model = payload.model;
       return;
     }
     if (event.type === 'response_item') {
       if (payload.type === 'message' && ['user','assistant','tool'].includes(payload.role)) {
         const group=current();group.timestamp ??= event.timestamp;
+        group.traceId ??= identifier(payload.traceId,payload.trace_id);
         addMessage(group,payload.role,payload.content,order);
       } else if (['function_call','custom_tool_call'].includes(payload.type)) {
         const group=current();group.timestamp ??= event.timestamp;
-        const span={name:payload.name || 'Tool call',type:'tool',status:'unknown',duration:null,start:0,input:payload.arguments ?? payload.input ?? '',output:''};
+        group.traceId ??= identifier(payload.traceId,payload.trace_id);
+        const span={id:identifier(payload.id,payload.span_id),parentId:identifier(payload.parentId,payload.parent_id,payload.parent_span_id),callId:identifier(payload.callId,payload.call_id),name:payload.name || 'Tool call',type:'tool',status:'unknown',duration:null,start:0,input:payload.arguments ?? payload.input ?? '',output:'',outputCaptured:false};
         group.spans.push(span);
         if (payload.call_id) calls.set(payload.call_id,{span,group});
       } else if (['function_call_output','custom_tool_call_output'].includes(payload.type)) {
         const call=calls.get(payload.call_id),group=call?.group || current();
         group.timestamp ??= event.timestamp;
-        if (call) {call.span.output=contentText(payload.output);call.span.status=outputError(payload)?'error':status(payload.status);}
+        if (call) {call.span.output=contentText(payload.output);call.span.outputCaptured=Object.hasOwn(payload,'output');call.span.status=outputError(payload)?'error':status(payload.status);}
+        else stats.unmatchedOutputs++;
         addMessage(group,'tool',`${call?.span.name || 'Tool output'}\n${contentText(payload.output)}`,order);
-      }
+      } else stats.skippedEvents++;
       return;
     }
     if (event.type === 'token_usage_record') {
@@ -244,9 +265,10 @@ function codexRollout(events) {
       // duplicate token_count events or a session total assigned to every turn.
       const total=number(payload.turn_token_usage?.total_tokens);
       if (group && total !== null) group.tokens=total;
+      else stats.skippedEvents++;
       return;
     }
-    if (event.type !== 'event_msg') return;
+    if (event.type !== 'event_msg') {stats.skippedEvents++;return;}
     if (['user_message','agent_message'].includes(payload.type)) {
       const group=current();group.timestamp ??= event.timestamp;
       addMessage(group,payload.type === 'user_message'?'user':'assistant',payload.message ?? payload.text,order,true);
@@ -260,19 +282,20 @@ function codexRollout(events) {
       group._complete=true;
     } else if (payload.type === 'error' || payload.type === 'task_failed') {
       const group=current();group.status='error';group.error=payload.message ?? payload.error ?? 'The log recorded an execution error.';
-    }
+    } else stats.skippedEvents++;
   });
   return groups.map(group => {
     const messageKey=item=>`${item.role}\u0000${item.content.replace(/\s+/g,' ').trim()}`;
     const nativeMessages=new Set(group.transcript.map(messageKey)),fallbackMessages=new Set();
     const transcript=[...group.transcript,...group._fallback.filter(item=>{
       const key=messageKey(item);
-      if (nativeMessages.has(key) || fallbackMessages.has(key)) return false;
+      if (nativeMessages.has(key) || fallbackMessages.has(key)) {stats.duplicateMessages++;return false;}
       fallbackMessages.add(key);return true;
     })]
       .sort((a,b)=>a._order-b._order)
       .map(({role,content})=>({role,content}));
-    return {...group,timestamp:group.timestamp ?? sessionTime,transcript,messages:undefined,_fallback:undefined};
+    const normalizedSpans=group.spans.map(span=>span.outputCaptured === false ? {...span,captureWarning:'No tool output was captured for this call in the imported log.'} : span);
+    return {...group,spans:normalizedSpans,timestamp:group.timestamp ?? sessionTime,transcript,messages:undefined,_fallback:undefined};
   }).filter(group=>group.transcript.length || group.spans.length);
 }
 
@@ -286,13 +309,16 @@ function isCodexRollout(values) {
  * seconds; durationMs, duration_ms, and latency are milliseconds. Missing
  * telemetry remains null. No properties are copied wholesale from input.
  */
-export function parseLogFile(text, filename = 'logs.json') {
+export function parseLogFileWithReport(text, filename = 'logs.json') {
   if (typeof text !== 'string' || !text.trim()) throw new Error('This file is empty. Choose a transcript or agent log file.');
   if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('This file is too large. Choose a file smaller than 5 MB.');
   const plain = /\.txt$/i.test(filename);
   let decoded = plain ? decodePlainText(text) : decodeJSON(text,filename);
+  const stats={skippedEvents:0,duplicateMessages:0,unmatchedOutputs:0};
+  const codex=Array.isArray(decoded) && isCodexRollout(decoded);
+  const inputRecords=Array.isArray(decoded)?decoded.length:object(decoded)&&Array.isArray(decoded.runs)?decoded.runs.length:plain?decoded.messages.length:1;
   let values;
-  if (Array.isArray(decoded)) values = isCodexRollout(decoded) ? codexRollout(decoded) : decoded.length && decoded.every(isMessage) ? [{messages:decoded}] : decoded;
+  if (Array.isArray(decoded)) values = codex ? codexRollout(decoded,stats) : decoded.length && decoded.every(isMessage) ? [{messages:decoded}] : decoded;
   else if (object(decoded) && Array.isArray(decoded.runs)) values = decoded.runs;
   else if (object(decoded)) values = [decoded];
   else throw new Error('Logs must contain a run object, an array of runs, or a messages array.');
@@ -300,7 +326,8 @@ export function parseLogFile(text, filename = 'logs.json') {
   if (values.length > MAX_RUNS) throw new Error(`Import at most ${MAX_RUNS.toLocaleString()} runs at a time.`);
   const now = new Date().toISOString();
   const batch = `${hash(text)}-${++batchSequence}`;
-  return values.map((rawValue,index) => {
+  const mapping=values.some(value=>object(value)&&object(value.mapping));
+  const runs=values.map((rawValue,index) => {
     const value=object(rawValue) ? chatGPTConversation(rawValue) : rawValue;
     if (!object(value)) throw new Error(`Run ${index + 1} must be an object.`);
     const transcript = messages(value.transcript ?? value.messages ?? value.conversation);
@@ -317,8 +344,12 @@ export function parseLogFile(text, filename = 'logs.json') {
     const synthetic=value.synthetic === true || value.source === 'mock' || value.originSource === 'mock';
     return {
       id:`import-${batch}-${index + 1}`,
+      originalId:identifier(value.originalId,value.run_id,value.id,value.span_id),
+      traceId:identifier(value.traceId,value.trace_id),
+      parentId:identifier(value.parentId,value.parentRunId,value.parent_run_id,value.parent_id,value.parent_span_id),
       agent:string(value.agent ?? value.agent_name ?? 'Imported agent','Imported agent',120),
       title:string(value.title ?? value.name ?? fallbackTitle,'',240),
+      titleFromMessages:value.titleFromMessages === true || (value.title === undefined || value.title === null) && (value.name === undefined || value.name === null) && Boolean(firstUser),
       status:status(value.status,Boolean(error)),
       timestamp:timestamp(value.timestamp ?? value.created_at ?? value.started_at ?? value.create_time,now),
       duration:measuredDuration,
@@ -333,4 +364,16 @@ export function parseLogFile(text, filename = 'logs.json') {
       error,
     };
   });
+  const notes=[];
+  if (mapping) notes.push('Only each conversation’s selected branch is imported; alternate branches are not included.');
+  if (stats.skippedEvents) notes.push(`${stats.skippedEvents} internal or unused event records were omitted from the conversation view.`);
+  if (stats.duplicateMessages) notes.push(`${stats.duplicateMessages} duplicate message event copies were omitted.`);
+  if (stats.unmatchedOutputs) notes.push(`${stats.unmatchedOutputs} tool outputs had no matching call event in this file.`);
+  const missingOutputs=runs.reduce((sum,run)=>sum+run.spans.filter(span=>span.outputCaptured===false).length,0);
+  if (missingOutputs) notes.push(`${missingOutputs} tool calls have no captured output in this file; this does not establish that those calls failed.`);
+  return {runs,report:{format:plain?'text':codex?'codex-jsonl':mapping?'chatgpt-json':/\.jsonl$/i.test(filename)?'jsonl':'json',inputRecords,acceptedRuns:runs.length,capturedMessages:runs.reduce((sum,run)=>sum+run.transcript.length,0),skippedEvents:stats.skippedEvents,notes}};
+}
+
+export function parseLogFile(text, filename = 'logs.json') {
+  return parseLogFileWithReport(text,filename).runs;
 }

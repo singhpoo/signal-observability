@@ -1,0 +1,7 @@
+{
+  "agent":"Support agent",
+  "messages":[
+    {"role":"user","content":"Please investigate this demo request: password=demo-password-value api_key=demo-api-value"},
+    {"role":"assistant","content":"The request is preserved as a test fixture for the import review."}
+  ]
+}

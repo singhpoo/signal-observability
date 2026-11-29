@@ -1,7 +1,8 @@
 /** Local demo query routing. No requests leave the browser. */
 export const DEFAULT_STATE = Object.freeze({
   page: 'overview', metric: 'volume', range: '7d', status: 'all',
-  agent: 'all', source: 'all', search: '', chart: 'line', groupBy: 'time', selectedRunId: null,
+  agent: 'all', source: 'all', search: '', chart: 'line', groupBy: 'time', selectedRunId: null, showHealth: false,
+  minDuration: null, minCost: null, minTokens: null,
 });
 
 const AGENT_NAMES = ['Research agent', 'Support agent', 'Code agent', 'Orchestrator'];
@@ -24,6 +25,9 @@ export function getFilteredRuns(runs, state = DEFAULT_STATE) {
     if (!Number.isFinite(stamp(run)) || stamp(run) < cutoff) return false;
     if (state.agent && state.agent !== 'all' && run.agent !== state.agent) return false;
     if (state.status && state.status !== 'all' && run.status !== state.status) return false;
+    for (const [filter, field] of [['minDuration', 'duration'], ['minCost', 'cost'], ['minTokens', 'tokens']]) {
+      if (measured(state[filter]) && (!measured(run[field]) || run[field] <= state[filter])) return false;
+    }
     if (state.source && state.source !== 'all') {
       if (state.source === 'mock' && !isSynthetic(run)) return false;
       if (state.source === 'recorded' && (!['transcript', 'imported'].includes(run.source) || isSynthetic(run))) return false;
@@ -63,7 +67,8 @@ function scopeDescription(state) {
   const agent = state.agent === 'all' ? 'all agents' : state.agent;
   const range = { '24h': 'the last 24 hours', '7d': 'the last 7 days', '30d': 'the last 30 days', all: 'all available dates' }[state.range] || 'all available dates';
   const source = { mock: 'demo data', transcript: 'chat transcripts', imported: 'imported logs', recorded: 'chat transcripts and non-demo imports' }[state.source];
-  return `${agent}, ${range}${source ? `, ${source}` : ''}`;
+  const numeric = [measured(state.minDuration) ? `duration > ${state.minDuration}s` : '', measured(state.minCost) ? `cost > $${state.minCost}` : '', measured(state.minTokens) ? `tokens > ${state.minTokens}` : ''].filter(Boolean);
+  return `${agent}, ${range}${source ? `, ${source}` : ''}${numeric.length ? `, ${numeric.join(', ')}` : ''}`;
 }
 
 function suggestionsFor(state) {
@@ -74,8 +79,29 @@ function suggestionsFor(state) {
   return ['Show latency by agent', 'Show failed runs', 'Compare cost by agent'];
 }
 
-/** Interpret supported phrases into a small, inspectable view-state patch. */
-export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
+function healthResponse(runs, state, query) {
+  const summary = summarize(runs);
+  const messageCount = runs.reduce((sum, run) => sum + (Array.isArray(run.transcript) ? run.transcript.length : 0), 0);
+  const conversations = runs.filter(hasConversation).length;
+  const synthetic = runs.filter(isSynthetic).length;
+  const chats = runs.filter(run => run.source === 'transcript' && !isSynthetic(run)).length;
+  const imports = runs.filter(run => run.source === 'imported' && !isSynthetic(run)).length;
+  const scope = scopeDescription(state);
+  const coverage = `Captured measurements: duration ${summary.measured}/${summary.total}, tokens ${summary.tokensMeasured}/${summary.total}, cost ${summary.costMeasured}/${summary.total}, and execution outcomes ${summary.outcomesMeasured}/${summary.total}.`;
+  let response = summary.total
+    ? `For ${scope}, there are ${summary.total} records with ${messageCount} captured messages across ${conversations} conversations: ${synthetic} demo records, ${chats} chat transcripts, and ${imports} non-demo imports. ${coverage}`
+    : `No records match ${scope}. This view has 0 captured messages. ${coverage} Check the source and date filters, or import a log; an empty view alone does not establish that an agent failed.`;
+  if (/\b(?:cost|spend|price)\b/.test(query)) {
+    response += summary.costMeasured < summary.total
+      ? ` ${summary.total - summary.costMeasured} record${summary.total - summary.costMeasured === 1 ? ' has' : 's have'} no captured cost. Token counts alone do not establish a price; missing cost stays unmeasured.`
+      : summary.total ? ' Every matching record has a captured cost. An explicit zero is preserved as zero.' : ' No matching cost records are available.';
+  }
+  response += ' This checks only records loaded in this browser. No live collector or remote ingestion connection has been checked.';
+  return response;
+}
+
+/** Route supported phrases into a small, inspectable view-state patch. */
+function routeQuery(query, state = DEFAULT_STATE, runs = []) {
   const text = String(query || '').trim().slice(0, 2000);
   const q = text.toLowerCase().replace(/[’‘]/g, "'");
   const current = { ...DEFAULT_STATE, ...state };
@@ -84,6 +110,10 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
   let reset = false;
   const set = (key, value) => { patch[key] = value; recognized = true; };
   const conversationRequested = /\b(?:conversations?|transcripts?|chats?)\b/.test(q);
+  const investigationConcern = /\b(?:what went wrong|what needs attention|what's wrong|what is wrong|what happened|something (?:broke|is wrong))\b/.test(q);
+  const healthRequested = /\b(?:coverage|data (?:health|quality|gaps?)|capture (?:health|completeness)|setup|set up|getting started|onboard(?:ing)?|can i trust (?:this |the |my )?data|what(?:'s| is) missing|how complete)\b/.test(q)
+    || (/\b(?:cost|tokens?|telemetry|traces?|data|inputs?|outputs?|measurements?)\b/.test(q) && /\b(?:missing|unavailable|not captured|not recorded|no traces?|no data|not showing|gaps?)\b/.test(q))
+    || (current.showHealth && /^(?:and |what about |how about ).*\b(?:cost|tokens?|duration|latency|messages?|outcomes?|missing|coverage)\b/.test(q));
 
   if (!q) return { patch, response: 'Ask about run volume, failures, latency, cost, tokens, or conversations. For example: “Compare latency by agent.”', suggestions: suggestionsFor(current) };
   if (/\b(reset|start over|clear (?:all )?filters|reset (?:the )?view)\b/.test(q)) {
@@ -95,6 +125,7 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
   const showAll = /\b(?:show|see|view|include) (?:me )?all (?:the )?(?:runs|agents|data|results)\b/.test(q);
   if (showAll) {
     set('status', 'all'); set('agent', 'all'); set('search', ''); set('selectedRunId', null);
+    set('minDuration', null); set('minCost', null); set('minTokens', null);
     if (/\b(?:data|results|runs)\b/.test(q)) set('source', 'all');
     if (/\b(?:runs|results)\b/.test(q)) set('page', 'runs');
   }
@@ -128,7 +159,7 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
   const visual = /\b(?:charts?|graphs?|plots?|analytics|trends?|compare|comparison|distribution|breakdown)\b/.test(q);
   if (visual) set('page', 'analytics');
 
-  const errorWords = /\b(?:errors?|failures?|fail|failed|failing|broken)\b/.test(q);
+  const errorWords = investigationConcern || /\b(?:errors?|failures?|fail|failed|failing|broken)\b/.test(q);
   const errorExcluded = /\b(?:no|without|exclude|excluding|hide)\s+(?:the\s+)?(?:errors?|failures?|failed(?:\s+runs)?)\b|\b(?:don't|do not|not)\s+(?:show|include|display)\s+(?:me\s+)?(?:the\s+)?(?:errors?|failures?|failed)\b/.test(q);
   const successWords = /\b(?:successful|success(?:es)?|succeeded|passing)\b/.test(q);
   const compareStatuses = errorWords && successWords && /\b(?:compare|versus|vs|both|and)\b/.test(q);
@@ -174,6 +205,22 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
     set('search', searchMatch[1].slice(0, 1000)); set('page', 'runs');
   } else if (/\b(?:clear|remove) (?:the )?search\b/.test(q)) set('search', '');
 
+  // Bounded numeric predicates, never executable query text.
+  const durationFilter = q.match(/\b(?:slower than|taking (?:more than|over)|(?:duration|latency|response time)\s*(?:>|over|above|greater than|more than))\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(milliseconds?|ms|seconds?|secs?|s)?\b/);
+  const costFilter = q.match(/\b(?:cost|spend|spending)\s*(?:>|over|above|greater than|more than)\s*\$?\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\b/);
+  const tokenFilter = q.match(/\b(?:tokens?\s*(?:>|over|above|greater than|more than)\s*|(?:using |with )?(?:more than|over|above|>)\s*)([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*tokens?\b/)
+    || q.match(/\btokens?\s*(?:>|over|above|greater than|more than)\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\b/);
+  if (durationFilter && measured(Number(durationFilter[1]))) set('minDuration', Number(durationFilter[1]) / (/^(?:ms|milliseconds?)$/.test(durationFilter[2] || '') ? 1000 : 1));
+  if (costFilter && measured(Number(costFilter[1]))) set('minCost', Number(costFilter[1]));
+  if (tokenFilter && measured(Number(tokenFilter[1]))) set('minTokens', Number(tokenFilter[1]));
+  if (['minDuration', 'minCost', 'minTokens'].some(key => measured(patch[key]))) set('page', visual ? 'analytics' : 'runs');
+
+  if (healthRequested) {
+    set('page', 'overview'); set('showHealth', true); set('selectedRunId', null);
+    const healthState = { ...current, ...patch };
+    return { patch, response: healthResponse(getFilteredRuns(runs, healthState), healthState, q), suggestions: ['Show our chats', 'Show only imported logs', 'Show latency by agent'] };
+  }
+
   // A fresh workspace request dismisses an unrelated run inspection.
   if (recognized) patch.selectedRunId = null;
   const next = { ...current, ...patch };
@@ -181,7 +228,7 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
   const summary = summarize(filtered);
   const runId = text.match(/\b(?:run|trace)[-_][a-z0-9-]+\b/i)?.[0];
   const explainRequested = /\b(?:why|explain|analy[sz]e|what (?:went wrong|happened|failed))\b/.test(q);
-  const refersToSelected = /\b(?:this|it|that|selected|the run)\b/.test(q) || /^(?:explain|analy[sz]e)(?: (?:this )?run)?[?!.]*$/.test(q);
+  const refersToSelected = /\b(?:this|it|that|selected|the run|what went wrong|what happened)\b/.test(q) || /^(?:explain|analy[sz]e)(?: (?:this )?run)?[?!.]*$/.test(q);
   if (explainRequested && current.selectedRunId && refersToSelected && (!patch.source || patch.source === current.source) && (!runId || runId.toLowerCase() === current.selectedRunId.toLowerCase())) {
     const selectedRun = runs.find(run => run.id === current.selectedRunId);
     if (selectedRun) {
@@ -270,4 +317,31 @@ export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
     response = `Showing ${summary.total} ${next.status === 'success' ? 'successful ' : ''}runs for ${scope}. Recorded outcomes: ${summary.success} succeeded, ${summary.errors} failed${summary.warnings ? `, and ${summary.warnings} completed with warnings` : ''}.${unknownNote} Average measured duration is ${seconds(summary.avgDuration)}; recorded cost is ${summary.costMeasured ? money(summary.cost) : 'not measured'}.`;
   }
   return { patch, response, suggestions: suggestionsFor(next) };
+}
+
+/** Add a short statement of purpose without inventing facts or a root cause. */
+export function interpretQuery(query, state = DEFAULT_STATE, runs = []) {
+  const result = routeQuery(query, state, runs);
+  const q = String(query || '').trim().toLowerCase().slice(0, 2000);
+  const recognized = Object.keys(result.patch).length > 0;
+  if (recognized && !Object.hasOwn(result.patch, 'showHealth')) result.patch.showHealth = false;
+  const next = { ...DEFAULT_STATE, ...state, ...result.patch };
+  const agent = next.agent !== 'all' ? ` for ${next.agent}` : '';
+  let understood;
+  if (result.patch.showHealth) {
+    understood = /\bcost\b/.test(q) ? 'You want to know whether the cost figures are backed by captured data.'
+      : /\b(?:setup|set up|getting started|onboard)\b/.test(q) ? 'You want to get usable agent logs into the workspace.'
+      : /\b(?:no traces?|no data|missing traces?|missing data)\b/.test(q) ? 'You want to find out what data is missing from this workspace.'
+      : 'You want to check what this data can and cannot tell you.';
+  } else if (!recognized) understood = q ? 'That request is outside the local analyst’s supported questions.' : 'Ask a question about your agent logs.';
+  else if (next.selectedRunId) understood = /\b(?:why|explain|what went wrong|what happened)\b/.test(q) ? 'You want to understand the evidence recorded for this run.' : 'You want to inspect the underlying run and its captured evidence.';
+  else if (result.patch.page === 'conversations') understood = `You want to follow the captured conversations${agent}.`;
+  else if (['minDuration', 'minCost', 'minTokens'].some(key => measured(result.patch[key]))) understood = `You want to narrow this investigation to records that exceed your measured thresholds${agent}.`;
+  else if (result.patch.status === 'error' || result.patch.metric === 'errors') understood = `You want to find the recorded failures that need investigation${agent}.`;
+  else if (result.patch.metric === 'latency') understood = `You want to see where agent response times are high${agent}.`;
+  else if (result.patch.metric === 'cost') understood = `You want to understand recorded agent spending${agent}.`;
+  else if (result.patch.metric === 'tokens') understood = `You want to understand captured token usage${agent}.`;
+  else if (result.patch.range && !result.patch.page) understood = 'You want to focus the current investigation on a different time window.';
+  else understood = `You want to understand the agent activity in this selection${agent}.`;
+  return { ...result, understood };
 }

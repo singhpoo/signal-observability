@@ -261,3 +261,118 @@ test('reimported synthetic conversations stay demo in counts and descriptions', 
   assert.match(response,/1 demo conversation, 0 chat transcripts, and 0 imported conversations/);
   assert.match(interpretQuery('Open run-imported-demo',DEFAULT_STATE,data).response,/imported demo log/);
 });
+
+test('customer slowdown wording opens measured latency without asserting a regression', () => {
+  const result = interpretQuery('My agents are getting slower',DEFAULT_STATE,runs);
+  assert.equal(result.patch.page,'analytics');
+  assert.equal(result.patch.metric,'latency');
+  assert.equal(result.patch.showHealth,false);
+  assert.match(result.understood,/response times/);
+  assert.doesNotMatch(result.response,/regressed|getting slower|caused by/);
+});
+
+test('failure concerns inspect matching failures or selected recorded evidence', () => {
+  for (const query of ['What went wrong?', 'What needs attention?']) {
+    const result = interpretQuery(query,DEFAULT_STATE,runs);
+    assert.equal(result.patch.page,'runs',query);
+    assert.equal(result.patch.status,'error',query);
+    assert.match(result.understood,/recorded failures/);
+  }
+  const selected = interpretQuery('What went wrong?',{...DEFAULT_STATE,selectedRunId:'run-001'},[{...runs[0],error:'Recorded timeout'}]);
+  assert.equal(selected.patch.selectedRunId,'run-001');
+  assert.match(selected.response,/Recorded timeout/);
+});
+
+test('data trust requests report exact filtered coverage and no live collector claims', () => {
+  const data = [
+    {...runs[3],status:'unknown',source:'imported',transcript:[{role:'user',content:'Hello'},{role:'assistant',content:'Hi'}]},
+    {...runs[0],source:'imported'},
+    runs[1],
+  ];
+  const state = {...DEFAULT_STATE,source:'imported'};
+  const result = interpretQuery('Can I trust this data?',state,data);
+  assert.equal(result.patch.page,'overview');
+  assert.equal(result.patch.showHealth,true);
+  assert.equal(result.patch.source,undefined);
+  assert.match(result.response,/2 records with 3 captured messages/);
+  assert.match(result.response,/duration 1\/2, tokens 1\/2, cost 1\/2, and execution outcomes 1\/2/);
+  assert.match(result.response,/0 demo records, 0 chat transcripts, and 2 non-demo imports/);
+  assert.match(result.response,/No live collector or remote ingestion connection has been checked/);
+});
+
+test('missing cost answers distinguish absent evidence from captured zero', () => {
+  const unmeasured = [{...runs[3],status:'unknown'}];
+  const result = interpretQuery('Why is cost missing?',DEFAULT_STATE,unmeasured);
+  assert.equal(result.patch.showHealth,true);
+  assert.match(result.understood,/backed by captured data/);
+  assert.match(result.response,/1 record has no captured cost/);
+  assert.doesNotMatch(result.response,/\$0\.00|authentication failed|pricing is incorrect/);
+  const zero = interpretQuery('Why is cost missing?',DEFAULT_STATE,[{...runs[0],cost:0}]);
+  assert.match(zero.response,/Every matching record has a captured cost/);
+  assert.match(zero.response,/explicit zero is preserved/);
+});
+
+test('empty data and setup concerns return coverage without inventing connection status', () => {
+  for (const query of ['Why no traces?', 'Why no data?', 'Help me set up', 'Show data gaps']) {
+    const result = interpretQuery(query,{...DEFAULT_STATE,source:'imported'},[]);
+    assert.equal(result.patch.showHealth,true,query);
+    assert.match(result.response,/No records match/);
+    assert.match(result.response,/duration 0\/0, tokens 0\/0, cost 0\/0, and execution outcomes 0\/0/);
+    assert.match(result.response,/No live collector or remote ingestion connection has been checked/);
+  }
+});
+
+test('health follow-ups retain coverage and normal navigation dismisses it', () => {
+  const state = {...DEFAULT_STATE,showHealth:true,source:'transcript',range:'all'};
+  const followup = interpretQuery('What about tokens?',state,runs);
+  assert.equal(followup.patch.showHealth,true);
+  assert.equal(followup.patch.source,undefined);
+  assert.match(followup.response,/tokens 0\/1/);
+  const navigate = interpretQuery('Show conversations',state,runs);
+  assert.equal(navigate.patch.showHealth,false);
+  assert.equal(navigate.patch.page,'conversations');
+  assert.equal(interpretQuery('Tell me a joke',state,runs).patch.showHealth,undefined);
+});
+
+test('understood purpose follows the fresh request instead of a stale chart metric', () => {
+  const state = {...DEFAULT_STATE,metric:'errors'};
+  assert.match(interpretQuery('Show conversations',state,runs).understood,/captured conversations/);
+  assert.match(interpretQuery('Show cost',state,runs).understood,/spending/);
+  assert.doesNotMatch(interpretQuery('Show overview',state,runs).understood,/failures/);
+});
+
+test('natural numeric log filters select records rather than only changing charts', () => {
+  const cases = [
+    ['Show runs slower than 10s','minDuration',10,['run-001']],
+    ['Logs with cost over $0.10','minCost',.10,['run-001','run-002']],
+    ['Runs using more than 500 tokens','minTokens',500,['run-002']],
+    ['Show runs with tokens > 500','minTokens',500,['run-002']],
+    ['Show runs taking more than 10000ms','minDuration',10,['run-001']],
+  ];
+  for (const [query,key,threshold,ids] of cases) {
+    const result=interpretQuery(query,DEFAULT_STATE,runs);
+    assert.equal(result.patch.page,'runs',query);
+    assert.equal(result.patch[key],threshold,query);
+    assert.deepEqual(getFilteredRuns(runs,{...DEFAULT_STATE,...result.patch}).map(run=>run.id),ids,query);
+    assert.match(result.understood,/exceed your measured thresholds/);
+  }
+});
+
+test('numeric thresholds exclude missing measurements and use strict greater-than', () => {
+  const data = [{...runs[0],duration:10,cost:0,tokens:500}, {...runs[3]}];
+  assert.equal(getFilteredRuns(data,{...DEFAULT_STATE,minDuration:10}).length,0);
+  assert.equal(getFilteredRuns(data,{...DEFAULT_STATE,minCost:0}).length,0);
+  assert.equal(getFilteredRuns(data,{...DEFAULT_STATE,minTokens:500}).length,0);
+});
+
+test('numeric filters persist through follow-ups and reset through show-all', () => {
+  const state={...DEFAULT_STATE,minDuration:10,minCost:.01};
+  const chart=interpretQuery('Chart runs slower than 10s by agent',DEFAULT_STATE,runs);
+  assert.equal(chart.patch.page,'analytics');
+  assert.equal(chart.patch.minDuration,10);
+  assert.equal(interpretQuery('Show only imported logs',state,runs).patch.minDuration,undefined);
+  const clear=interpretQuery('Show all data',state,runs);
+  assert.equal(clear.patch.minDuration,null);
+  assert.equal(clear.patch.minCost,null);
+  assert.equal(clear.patch.minTokens,null);
+});

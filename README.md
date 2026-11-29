@@ -1,6 +1,8 @@
 # Signal
 
-A working prototype of a chat-driven observability workspace for agent logs. Overview, Runs, Analytics, and Conversations are fixed pages. Chat changes the selected page, date range, agent, status, metric, chart grouping, and inspected run. Manual chart and filter interactions update the same state, so chat follow-ups retain that context.
+A working agent observability prototype with a central conversation and supporting evidence canvas. Chat controls eight fixed capabilities: Overview, Agent logs, Analytics, Alerts, Workbooks, Coverage, Collection rules, and Conversations. It keeps investigation context as charts, filters, and inspected records change beside the conversation.
+
+Alerts, workbook saves, and collection-policy changes appear as reviewable proposals in chat. Applying a proposal changes the saved local configuration. The supporting canvas always explains the source and available evidence.
 
 Run locally with Node 20 or later:
 
@@ -20,20 +22,30 @@ Try these requests:
 - “Show our chats” or “Hide demo data”
 - “Show only imported logs”
 - “Reset the workspace”
+- “Show Support runs slower than 10s”
+- “Alert me when Support failure rate is over 10%”
+- “Save this view as a workbook called Support health”
+- “Add this view to workbook Support health”
+- “Check monitoring coverage”
+- “Sample 25% of successful runs for Support agent”
+- “Stop collecting message content”
+- “Why is cost missing?”
 
-Click an agent bar to inspect its runs. Open a run for its transcript, execution steps, and metadata. Press Cmd/Ctrl+K to focus chat; Enter sends, Shift+Enter adds a line, and Escape closes a detail panel.
+Click an agent bar to inspect its runs. Open a run for its captured-message count, transcript, execution steps, and supplied correlation IDs. A workbook can hold up to 12 saved investigation views, each with its own source and filters. Press Cmd/Ctrl+K to focus chat; Enter sends, Shift+Enter adds a line, and Escape closes a detail panel. On mobile, chat remains primary and the Evidence button opens the supporting canvas.
 
 ## Data and scope
 
 The included request transcript comes from this chat. Its execution outcome, timing, token usage, and cost are unknown and remain unmeasured. Unknown outcomes are excluded from the success-rate denominator. The 196 additional runs, their transcripts, and all associated telemetry are synthetic and labeled demo, including when exported and imported again. Charts, summaries, and sparklines are computed from the selected records.
 
-The demo analyst uses a deterministic query engine in the browser. It supports the requests above and common variations; it is not connected to an LLM. Unsupported requests receive an explanation. This prototype has no live collector, background ingestion, production authentication, or shared database.
+The demo analyst uses deterministic query and operation engines in the browser. It supports the requests above and common variations; it is not connected to an LLM. Unsupported requests receive an explanation. Alerts evaluate captured records while the workspace is used; they do not run in the background or deliver external notifications. Coverage checks captured fields and configured local rules, not collector connectivity. Collection policies transform new imports, not running agents. This prototype has no live collector, background ingestion, production authentication, or shared database.
 
 Imported logs and chat history stay in browser local storage. Imported records are not uploaded or embedded into the source. Exports contain only the selected records. The Data sources panel explains provenance, lets you view one source, and removes imported records without changing the original files. Use the source filter or chat to separate recorded data from demos.
 
+The product changes were informed by official vendor issue reports and troubleshooting documentation, rather than invented CSAT scores. See [research and evidence mapping](docs/RESEARCH.md) for source links, historical qualifications, and implemented responses.
+
 ## Import format
 
-Use **Import your logs**, **Data sources**, or **Add context**. Accepts JSON, JSONL, and plain-text transcripts, up to 5 MB per file and 2,000 imported runs per workspace. JSON accepts an array, `{ "runs": [...] }`, a single run, `{ "messages": [...] }`, or ChatGPT conversation exports with a message mapping. JSONL accepts one run or message per line and Codex rollout event logs. TXT recognizes `User:`, `Assistant:`, and `Tool:` labels. ChatGPT exports follow the selected message branch; Codex logs preserve messages and tool calls while skipping internal context and duplicate message events.
+Use **Import your logs**, **Data sources**, or **Add context**. Before adding anything, the import receipt shows accepted records, captured messages, omitted context, collection-policy effects, and measurement coverage. Accepts JSON, JSONL, and plain-text transcripts, up to 5 MB per file and 2,000 imported runs per workspace. JSON accepts an array, `{ "runs": [...] }`, a single run, `{ "messages": [...] }`, or ChatGPT conversation exports with a message mapping. JSONL accepts one run or message per line and Codex rollout event logs. TXT recognizes `User:`, `Assistant:`, and `Tool:` labels. ChatGPT exports follow the selected message branch; Codex logs preserve messages and tool calls while skipping internal context and duplicate message events.
 
 ```json
 {
@@ -58,10 +70,15 @@ Use **Import your logs**, **Data sources**, or **Add context**. Accepts JSON, JS
 
 - `dist/app.js`: UI, shared view state, chat, run inspection, persistence, and export.
 - `dist/engine.js`: local query interpretation and filtered summaries.
+- `dist/operations.js`: alert evaluation and reviewable workbook/alert proposals.
+- `dist/collection.js`: reviewable data-collection policies, sampling, and redaction.
+- `dist/coverage.js`: per-agent monitoring evidence and configuration coverage.
+- `dist/health.js`: capture gaps, measurement coverage, and correlation checks.
+- `dist/control-views.js`: fixed supporting alert, workbook, coverage, and policy views.
 - `dist/charts.js`: chart bucketing and measurement aggregation.
 - `dist/import.js`: bounded log and transcript parsing.
 - `dist/data.js`: reproducible demo scenarios and the authentic request.
-- `dist/styles.css`: responsive dark workspace.
+- `dist/styles.css`, `dist/conversation.css`, `dist/controls.css`: responsive central conversation and side canvas.
 - `vercel.json`: Vercel static hosting configuration; publishes only `dist/`.
 
 The deployable output is the buildless `dist/` directory. The Google Fonts stylesheet is optional; system fonts serve as fallback.

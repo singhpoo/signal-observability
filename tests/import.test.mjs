@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseLogFile} from '../dist/import.js';
+import {parseLogFile,parseLogFileWithReport} from '../dist/import.js';
 
 test('imports a conversation without inventing telemetry',()=>{
   const [run]=parseLogFile(JSON.stringify({messages:[{role:'user',content:'Where did the run fail?'},{role:'assistant',content:'The search timed out.'}]}),'chat.json');
@@ -12,6 +12,16 @@ test('imports a conversation without inventing telemetry',()=>{
   assert.equal(run.status,'unknown');
   assert.match(run.id,/^import-/);
   assert.equal(run.title,'Where did the run fail?');
+  assert.equal(run.titleFromMessages,true);
+});
+
+test('message-derived title origin survives normalized export and restore',()=>{
+  const [generated]=parseLogFile('{"messages":[{"role":"user","content":"A message-derived label"}]}');
+  const [restored]=parseLogFile(JSON.stringify(generated),'restored.json');
+  assert.equal(restored.titleFromMessages,true);
+  assert.equal(restored.title,generated.title);
+  const [explicit]=parseLogFile('{"title":"Explicit label","messages":[{"role":"user","content":"Some message"}]}');
+  assert.equal(explicit.titleFromMessages,false);
 });
 
 test('normalizes telemetry aliases, timestamps, and error status',()=>{
@@ -245,4 +255,108 @@ test('Codex does not adopt an already completed anonymous request into a later t
   assert.equal(runs[0].duration,.5);
   assert.equal(runs[1].transcript.length,2);
   assert.equal(runs[1].duration,null);
+});
+
+test('preserves original run, trace, parent, and call identities through roundtrip',()=>{
+  const source={id:'upstream-run',trace_id:'upstream-trace',parent_span_id:'upstream-parent',title:'Correlation fixture',spans:[{span_id:'step-1',parent_span_id:'upstream-run',call_id:'tool-call-1',name:'lookup',input:'request',output:'response',status:'completed'}]};
+  const [run]=parseLogFile(JSON.stringify(source));
+  assert.notEqual(run.id,source.id);
+  assert.equal(run.originalId,'upstream-run');
+  assert.equal(run.traceId,'upstream-trace');
+  assert.equal(run.parentId,'upstream-parent');
+  assert.equal(run.spans[0].id,'step-1');
+  assert.equal(run.spans[0].parentId,'upstream-run');
+  assert.equal(run.spans[0].callId,'tool-call-1');
+  const [restored]=parseLogFile(JSON.stringify({runs:[run]}));
+  assert.equal(restored.originalId,'upstream-run');
+  assert.equal(restored.traceId,'upstream-trace');
+  assert.equal(restored.parentId,'upstream-parent');
+  assert.deepEqual(restored.spans,run.spans);
+});
+
+test('correlation fields accept bounded strings without copying structured values',()=>{
+  const [run]=parseLogFile(JSON.stringify({title:'Identifier fixture',run_id:'run-alias',trace_id:{private:'not an identifier'},parentRunId:'parent-alias',spans:[{spanId:'step-alias',parentSpanId:'span-parent',callId:'call-alias'}]}));
+  assert.equal(run.originalId,'run-alias');
+  assert.equal(run.traceId,undefined);
+  assert.equal(run.parentId,'parent-alias');
+  assert.equal(run.spans[0].id,'step-alias');
+  assert.equal(run.spans[0].parentId,'span-parent');
+  assert.throws(()=>parseLogFile(JSON.stringify({title:'Too long',trace_id:'x'.repeat(257)})),/identifier exceeds/);
+});
+
+test('ChatGPT conversation IDs survive mapping import and restoration',()=>{
+  const fixture=chatGPTFixture();fixture.id='conversation-id';
+  const [run]=parseLogFile(JSON.stringify(fixture));
+  assert.equal(run.originalId,'conversation-id');
+  assert.equal(parseLogFile(JSON.stringify(run))[0].originalId,'conversation-id');
+  const alias=chatGPTFixture();alias.conversation_id='conversation-alias';
+  assert.equal(parseLogFile(JSON.stringify(alias))[0].originalId,'conversation-alias');
+});
+
+test('Codex retains supplied tool identity and flags unmatched calls without inventing failure',()=>{
+  const input=jsonl([
+    event('session_meta',{id:'session-id'}),
+    event('turn_context',{turn_id:'turn-id',trace_id:'trace-id'}),
+    event('response_item',{type:'message',role:'user',content:[{type:'input_text',text:'A tool call is still pending.'}]}),
+    event('response_item',{type:'function_call',id:'tool-step',parent_id:'turn-id',name:'lookup',call_id:'call-id',arguments:'request'}),
+  ]);
+  const {runs:[run],report}=parseLogFileWithReport(input,'rollout.jsonl');
+  assert.equal(run.originalId,'turn-id');
+  assert.equal(run.traceId,'trace-id');
+  assert.equal(run.status,'unknown');
+  assert.equal(run.error,null);
+  assert.equal(run.spans[0].id,'tool-step');
+  assert.equal(run.spans[0].parentId,'turn-id');
+  assert.equal(run.spans[0].callId,'call-id');
+  assert.equal(run.spans[0].outputCaptured,false);
+  assert.match(run.spans[0].captureWarning,/No tool output was captured/);
+  assert.equal(run.spans[0].status,'unknown');
+  assert.match(report.notes.join(' '),/1 tool calls have no captured output/);
+  const [restored]=parseLogFile(JSON.stringify(run));
+  assert.equal(restored.spans[0].outputCaptured,false);
+  assert.equal(restored.spans[0].captureWarning,run.spans[0].captureWarning);
+});
+
+test('Codex import receipt counts records and skips only omitted events without leaking content',()=>{
+  const input=jsonl([
+    event('session_meta',{id:'secret-session-id'}),
+    event('event_msg',{type:'task_started',turn_id:'secret-turn-id'}),
+    event('response_item',{type:'message',role:'user',content:[{type:'input_text',text:'private-user-content'}]}),
+    event('event_msg',{type:'user_message',message:'private-user-content'}),
+    event('response_item',{type:'reasoning',summary:[{text:'private-reasoning-content'}]}),
+    event('response_item',{type:'message',role:'developer',content:[{type:'input_text',text:'private-instructions'}]}),
+    event('world_state',{state:{private:'state'}}),
+    event('response_item',{type:'custom_tool_call',id:'step',name:'lookup',call_id:'call',input:'request'}),
+    event('response_item',{type:'custom_tool_call_output',call_id:'call',output:''}),
+    event('response_item',{type:'message',role:'assistant',content:[{type:'output_text',text:'private-assistant-content'}]}),
+    event('event_msg',{type:'task_complete',turn_id:'secret-turn-id',duration_ms:50,last_agent_message:'private-assistant-content'}),
+  ]);
+  const {runs:[run],report}=parseLogFileWithReport(input,'rollout.jsonl');
+  assert.deepEqual({...report,notes:[]},{format:'codex-jsonl',inputRecords:11,acceptedRuns:1,capturedMessages:3,skippedEvents:3,notes:[]});
+  assert.equal(run.spans[0].outputCaptured,true);
+  assert.equal(run.spans[0].captureWarning,undefined);
+  assert.doesNotMatch(JSON.stringify(report),/private-|secret-/);
+  assert.match(report.notes.join(' '),/2 duplicate message event copies/);
+});
+
+test('report API covers generic JSON, messages JSONL, selected ChatGPT branches and text',()=>{
+  const generic=parseLogFileWithReport('{"runs":[{"title":"A"},{"title":"B"}]}');
+  assert.equal(generic.report.format,'json');
+  assert.equal(generic.report.inputRecords,2);
+  assert.equal(generic.report.acceptedRuns,2);
+  assert.equal(generic.report.capturedMessages,0);
+  const chat=parseLogFileWithReport(JSON.stringify(chatGPTFixture()),'conversations.json');
+  assert.equal(chat.report.format,'chatgpt-json');
+  assert.equal(chat.report.inputRecords,1);
+  assert.equal(chat.report.capturedMessages,2);
+  assert.match(chat.report.notes[0],/selected branch/);
+  const lines=parseLogFileWithReport('{"role":"user","content":"Hello"}\n{"role":"assistant","content":"Hi"}','chat.jsonl');
+  assert.equal(lines.report.format,'jsonl');
+  assert.equal(lines.report.inputRecords,2);
+  assert.equal(lines.report.acceptedRuns,1);
+  assert.equal(lines.report.capturedMessages,2);
+  const plain=parseLogFileWithReport('User: Hello\nAssistant: Hi','chat.txt');
+  assert.equal(plain.report.format,'text');
+  assert.equal(plain.report.inputRecords,2);
+  assert.throws(()=>parseLogFileWithReport('{bad}'),/Invalid JSON/);
 });
