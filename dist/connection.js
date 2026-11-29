@@ -1,7 +1,9 @@
 import {parseLogFileWithReport} from './import.js';
+export const BROWSER_AGENT_ENDPOINT='browser:northstar-care';
 
 const hash=value=>{let n=2166136261;for(const c of value)n=Math.imul(n^c.charCodeAt(0),16777619);return (n>>>0).toString(36);};
 export function validateEndpoint(value){
+  if(value===BROWSER_AGENT_ENDPOINT)return value;
   let url;try{url=new URL(String(value).trim());}catch{throw new Error('Enter a complete URL, such as http://127.0.0.1:4174/api/signal.');}
   const loopback=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
   if(url.protocol!=='https:'&&!(url.protocol==='http:'&&loopback))throw new Error('Use HTTPS, or HTTP on localhost for a local agent.');
@@ -17,10 +19,15 @@ export function parseAgentFeed(text,endpoint){
   const parsed=feed.runs.length?parseLogFileWithReport(JSON.stringify({runs:feed.runs}),'agent-feed.json'):{runs:[],report:{acceptedRuns:0,capturedMessages:0,notes:[]}};
   if(parsed.runs.some(run=>run.agent!==feed.agent.name))throw new Error('The feed contains runs for a different agent. Check the endpoint before connecting.');
   if(new Set(parsed.runs.map(identity)).size!==parsed.runs.length)throw new Error('The feed contains duplicate run IDs. Return one current record per completed run.');
-  return {agent:{name:feed.agent.name,environment:['test','staging','production'].includes(feed.agent.environment)?feed.agent.environment:null,testData:feed.agent.testData===true},sourceId,endpoint:url,runs:parsed.runs.map(run=>({...run,connectedSourceId:sourceId,captureFingerprint:hash(fingerprint(run))})),report:parsed.report};
+  return {agent:{name:feed.agent.name,environment:['test','staging','production'].includes(feed.agent.environment)?feed.agent.environment:null,testData:feed.agent.testData===true,runtime:['local-rules','openai-sdk'].includes(feed.agent.runtime)?feed.agent.runtime:null},sourceId,endpoint:url,runs:parsed.runs.map(run=>({...run,connectedSourceId:sourceId,captureFingerprint:hash(fingerprint(run))})),report:parsed.report};
 }
 export async function fetchAgentFeed(endpoint){
   const url=validateEndpoint(endpoint);
+  if(url===BROWSER_AGENT_ENDPOINT){
+    const text=localStorage.getItem('northstar-care-runs-v1')||JSON.stringify({schema:'signal.agent.v1',agent:{name:'Northstar Care',environment:'test',testData:true,runtime:'local-rules'},runs:[]});
+    if(new TextEncoder().encode(text).length>5*1024*1024)throw new Error('The browser capture exceeds 5 MB. Export and clear older agent captures first.');
+    return parseAgentFeed(text,url);
+  }
   const response=await fetch(url,{signal:AbortSignal.timeout(8000),credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error(`The agent returned HTTP ${response.status}. Check that its Signal feed is running and permits this Signal origin.`);
   const reader=response.body.getReader();let size=0,parts=[];
@@ -34,9 +41,10 @@ const fingerprint=run=>{const {id,connectedSourceId,...content}=run;return JSON.
 /** Upsert by supplied identity; refreshes never multiply the same captured run. */
 export function mergeAgentRuns(existing,incoming){
   const runs=existing.map(run=>({...run})),positions=new Map(runs.map((run,index)=>[identity(run),index]));let added=0,updated=0,unchanged=0;
-  for(const value of incoming){
+  for(let value of incoming){
     const key=identity(value),index=positions.get(key);
     if(index!==undefined){
+      if(!value.connectedSourceId&&runs[index].connectedSourceId)value={...value,connectedSourceId:runs[index].connectedSourceId,captureFingerprint:runs[index].captureFingerprint};
       if(fingerprint(runs[index])===fingerprint(value)&&runs[index].connectedSourceId===value.connectedSourceId){unchanged++;continue;}
       runs[index]={...value,id:runs[index].id};updated++;
     }else{positions.set(key,runs.length);runs.push({...value,id:`import-${crypto.randomUUID()}`});added++;}

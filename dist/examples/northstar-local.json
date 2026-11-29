@@ -1,0 +1,1169 @@
+{
+  "schema": "signal.agent.v1",
+  "agent": {
+    "name": "Northstar Care",
+    "environment": "test",
+    "testData": true,
+    "runtime": "local-rules",
+    "usageApplicable": false,
+    "model": "No language model"
+  },
+  "runs": [
+    {
+      "id": "run-bbc68aeb-077b-4112-b53a-7d74e15fd073",
+      "traceId": "trace-7c177968-e2e0-4594-872b-62783fc71791",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T22:17:01.215Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "delivery-question",
+      "conversationId": "conversation-c126a138-6db8-459b-8e14-60c89cb8b3fb",
+      "channel": "cli",
+      "outcome": "resolved",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.003169167000000002,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}"
+        },
+        {
+          "role": "assistant",
+          "content": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-14c7c1ae-5db0-4180-9b41-f2eb7e62fcc6",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.003169167000000002,
+          "input": "Where is my order NS-1001?",
+          "output": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        },
+        {
+          "id": "span-8659d599-4bb1-45b0-bdd2-615cf7ad6f41",
+          "parentId": "span-14c7c1ae-5db0-4180-9b41-f2eb7e62fcc6",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.0025992920000000017,
+          "duration": 0.00041441700000000026,
+          "input": "Where is my order NS-1001?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-1001\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-21ff0a05-b2e6-41c1-b543-a358229cde52",
+          "parentId": "span-14c7c1ae-5db0-4180-9b41-f2eb7e62fcc6",
+          "callId": "call-14cdd70d-63e9-4062-a988-3c951925b903",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0030929590000000006,
+          "duration": 0.000026583000000002242,
+          "input": "{\"orderId\":\"NS-1001\"}",
+          "output": "{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-4efcf0d7-d1d0-4f99-ad54-ebbbee68d410",
+      "traceId": "trace-f1bdce08-9927-4daa-a182-2c35ed286435",
+      "agent": "Northstar Care",
+      "title": "My order NS-1002 is late. Can someone help?",
+      "timestamp": "2026-11-29T22:17:01.219Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "delayed-delivery",
+      "conversationId": "conversation-89626164-05ec-4f68-9d52-b808b131556a",
+      "channel": "cli",
+      "outcome": "escalated",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00029695800000000005,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "My order NS-1002 is late. Can someone help?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1002\",\"item\":\"Travel mug\",\"status\":\"delayed\",\"eta\":\"carrier update pending\",\"daysSinceDelivery\":null,\"amount\":24}"
+        },
+        {
+          "role": "tool",
+          "content": "create_handoff · attempt 1\n{\"ticketId\":\"CASE-EE68D410\",\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\",\"status\":\"awaiting_human\",\"testOnly\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": "You’d like a person to review NS-1002. I’ve prepared local support ticket CASE-EE68D410 for human review. This test ticket has not been sent to an external support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-467eb2da-bc75-475a-99f8-88dba99e93a9",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00029695800000000005,
+          "input": "My order NS-1002 is late. Can someone help?",
+          "output": "You’d like a person to review NS-1002. I’ve prepared local support ticket CASE-EE68D410 for human review. This test ticket has not been sent to an external support team."
+        },
+        {
+          "id": "span-539e6765-a5f0-4f69-b7c5-296fd69f423f",
+          "parentId": "span-467eb2da-bc75-475a-99f8-88dba99e93a9",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.0001167909999999992,
+          "duration": 0.00010337499999999978,
+          "input": "My order NS-1002 is late. Can someone help?",
+          "output": "{\"intent\":\"handoff\",\"orderId\":\"NS-1002\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-d75f0c12-fcce-4467-972c-c6e3eabf87df",
+          "parentId": "span-467eb2da-bc75-475a-99f8-88dba99e93a9",
+          "callId": "call-d2311459-8d9d-4730-9cc8-f2e766bbf843",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00022612499999999968,
+          "duration": 0.000007500000000000284,
+          "input": "{\"orderId\":\"NS-1002\"}",
+          "output": "{\"id\":\"NS-1002\",\"item\":\"Travel mug\",\"status\":\"delayed\",\"eta\":\"carrier update pending\",\"daysSinceDelivery\":null,\"amount\":24}",
+          "attempt": 1
+        },
+        {
+          "id": "span-e3a4b5fa-892e-408d-891d-e3c2a16b8bb7",
+          "parentId": "span-467eb2da-bc75-475a-99f8-88dba99e93a9",
+          "callId": "call-bbbd4642-d550-47b2-8efa-bb1aba14d826",
+          "name": "create_handoff",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0002670829999999995,
+          "duration": 0.000020958000000000256,
+          "input": "{\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\"}",
+          "output": "{\"ticketId\":\"CASE-EE68D410\",\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\",\"status\":\"awaiting_human\",\"testOnly\":true}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": "CASE-EE68D410"
+    },
+    {
+      "id": "run-92a2961e-0043-4c6a-a434-900d69e189b8",
+      "traceId": "trace-e01795b7-7f9b-46a3-a90f-b223c387e5e8",
+      "agent": "Northstar Care",
+      "title": "I want to return my canvas tote from order NS-1003.",
+      "timestamp": "2026-11-29T22:17:01.220Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "return-exception",
+      "conversationId": "conversation-4b276463-9e15-492a-ba58-f76530a248fb",
+      "channel": "cli",
+      "outcome": "escalated",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00020233400000000047,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "I want to return my canvas tote from order NS-1003."
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1003\",\"item\":\"Canvas tote\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":45,\"amount\":38}"
+        },
+        {
+          "role": "tool",
+          "content": "check_return_eligibility · attempt 1\n{\"found\":true,\"eligible\":false,\"windowDays\":30,\"daysSinceDelivery\":45,\"reason\":\"Outside the standard return window or not delivered; a human can review exceptions.\"}"
+        },
+        {
+          "role": "tool",
+          "content": "create_handoff · attempt 1\n{\"ticketId\":\"CASE-69E189B8\",\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\",\"status\":\"awaiting_human\",\"testOnly\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": "NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception. I’ve prepared local support ticket CASE-69E189B8 for human review. This test ticket has not been sent to an external support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-96cf7644-273e-4a10-8a37-714af3a4fc42",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00020233400000000047,
+          "input": "I want to return my canvas tote from order NS-1003.",
+          "output": "NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception. I’ve prepared local support ticket CASE-69E189B8 for human review. This test ticket has not been sent to an external support team."
+        },
+        {
+          "id": "span-dc14c6c8-2ada-4f70-b1c9-45bf5e442311",
+          "parentId": "span-96cf7644-273e-4a10-8a37-714af3a4fc42",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000016084000000002874,
+          "duration": 0.00012179099999999821,
+          "input": "I want to return my canvas tote from order NS-1003.",
+          "output": "{\"intent\":\"return\",\"orderId\":\"NS-1003\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-3f64ecde-5791-46a2-8fda-601b80e8db23",
+          "parentId": "span-96cf7644-273e-4a10-8a37-714af3a4fc42",
+          "callId": "call-1505bd24-f17d-4459-89c0-e8a1b02b4398",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00014237500000000125,
+          "duration": 0.000006000000000000227,
+          "input": "{\"orderId\":\"NS-1003\"}",
+          "output": "{\"id\":\"NS-1003\",\"item\":\"Canvas tote\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":45,\"amount\":38}",
+          "attempt": 1
+        },
+        {
+          "id": "span-b4c9e2ad-2b8e-4e08-abfe-4c1e0c53d514",
+          "parentId": "span-96cf7644-273e-4a10-8a37-714af3a4fc42",
+          "callId": "call-bda59cd4-aec3-4062-b7c3-9f3ab8137982",
+          "name": "check_return_eligibility",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0001522090000000027,
+          "duration": 0.00002808299999999875,
+          "input": "{\"orderId\":\"NS-1003\"}",
+          "output": "{\"found\":true,\"eligible\":false,\"windowDays\":30,\"daysSinceDelivery\":45,\"reason\":\"Outside the standard return window or not delivered; a human can review exceptions.\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-bbbc9398-9412-4f1c-a937-e9baa8bbdb58",
+          "parentId": "span-96cf7644-273e-4a10-8a37-714af3a4fc42",
+          "callId": "call-73ba1f0b-b2f3-49ef-990e-6fad5d57de5f",
+          "name": "create_handoff",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00018941700000000238,
+          "duration": 0.000006957999999997355,
+          "input": "{\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\"}",
+          "output": "{\"ticketId\":\"CASE-69E189B8\",\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\",\"status\":\"awaiting_human\",\"testOnly\":true}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": "CASE-69E189B8"
+    },
+    {
+      "id": "run-9ce9184e-e7ac-404a-8d3c-d94df2724156",
+      "traceId": "trace-100e6782-7e4c-471a-80dc-bd16df43285a",
+      "agent": "Northstar Care",
+      "title": "Please refund my beanie from order NS-1004. It does not fit.",
+      "timestamp": "2026-11-29T22:17:01.220Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "refund-review",
+      "conversationId": "conversation-94b18024-a40b-4743-bd41-e93eb666f04e",
+      "channel": "cli",
+      "outcome": "pending_approval",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.0000832499999999996,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Please refund my beanie from order NS-1004. It does not fit."
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1004\",\"item\":\"Merino beanie\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":8,\"amount\":32}"
+        },
+        {
+          "role": "tool",
+          "content": "check_return_eligibility · attempt 1\n{\"found\":true,\"eligible\":true,\"windowDays\":30,\"daysSinceDelivery\":8,\"reason\":\"Inside the 30-day return window.\"}"
+        },
+        {
+          "role": "tool",
+          "content": "prepare_refund_draft · attempt 1\n{\"created\":true,\"draftId\":\"DRAFT-NS-1004\",\"orderId\":\"NS-1004\",\"amount\":32,\"currency\":\"USD\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\",\"requiresApproval\":true,\"moneyMoved\":false}"
+        },
+        {
+          "role": "assistant",
+          "content": "I prepared DRAFT-NS-1004 for 32.00 USD. A human must approve this refund draft. No refund has been issued and no money has moved."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-78571ac1-980c-435f-af52-aa16123fab74",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.0000832499999999996,
+          "input": "Please refund my beanie from order NS-1004. It does not fit.",
+          "output": "I prepared DRAFT-NS-1004 for 32.00 USD. A human must approve this refund draft. No refund has been issued and no money has moved."
+        },
+        {
+          "id": "span-f2fc904d-854b-4263-88a9-efaa5844b046",
+          "parentId": "span-78571ac1-980c-435f-af52-aa16123fab74",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000019667000000001877,
+          "duration": 0.000013082999999998179,
+          "input": "Please refund my beanie from order NS-1004. It does not fit.",
+          "output": "{\"intent\":\"refund\",\"orderId\":\"NS-1004\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-9ed73335-1327-4087-8e9a-66e90592c58d",
+          "parentId": "span-78571ac1-980c-435f-af52-aa16123fab74",
+          "callId": "call-a0bdc71a-4129-44d0-bcf3-ea8381ff36fb",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00003633400000000009,
+          "duration": 0.000004916000000001475,
+          "input": "{\"orderId\":\"NS-1004\"}",
+          "output": "{\"id\":\"NS-1004\",\"item\":\"Merino beanie\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":8,\"amount\":32}",
+          "attempt": 1
+        },
+        {
+          "id": "span-a004aa18-3b4d-47b1-bbd9-1d3b323048a0",
+          "parentId": "span-78571ac1-980c-435f-af52-aa16123fab74",
+          "callId": "call-b269fd76-c2cf-4612-945f-9ac0d4a353db",
+          "name": "check_return_eligibility",
+          "type": "tool",
+          "status": "success",
+          "start": 0.000044709000000001,
+          "duration": 0.0000033749999999983515,
+          "input": "{\"orderId\":\"NS-1004\"}",
+          "output": "{\"found\":true,\"eligible\":true,\"windowDays\":30,\"daysSinceDelivery\":8,\"reason\":\"Inside the 30-day return window.\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-2b2b0b80-38a3-49d4-81dc-13eb1eb7a7eb",
+          "parentId": "span-78571ac1-980c-435f-af52-aa16123fab74",
+          "callId": "call-1c37c1c0-17aa-49f7-82ae-41664c3d2611",
+          "name": "prepare_refund_draft",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00005095900000000242,
+          "duration": 0.000027082999999997525,
+          "input": "{\"orderId\":\"NS-1004\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\"}",
+          "output": "{\"created\":true,\"draftId\":\"DRAFT-NS-1004\",\"orderId\":\"NS-1004\",\"amount\":32,\"currency\":\"USD\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\",\"requiresApproval\":true,\"moneyMoved\":false}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-a26e4c14-9f74-4391-aac5-7f17de6cef7c",
+      "traceId": "trace-460c1334-d0e4-4bca-aa71-8fb17f474913",
+      "agent": "Northstar Care",
+      "title": "Where is order NS-9999?",
+      "timestamp": "2026-11-29T22:17:01.220Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "unknown-order",
+      "conversationId": "conversation-ddd11ecb-2ebc-41fd-9bc1-219bbb79f85c",
+      "channel": "cli",
+      "outcome": "needs_information",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00010825000000000174,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is order NS-9999?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"found\":false}"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn’t find NS-9999. Please check the order number and send it again so I can help."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-3aad4930-6132-4a3c-a04d-781a0955cb20",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00010825000000000174,
+          "input": "Where is order NS-9999?",
+          "output": "I couldn’t find NS-9999. Please check the order number and send it again so I can help."
+        },
+        {
+          "id": "span-8897fa08-43be-4080-8449-86401a689c42",
+          "parentId": "span-3aad4930-6132-4a3c-a04d-781a0955cb20",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.00001858299999999957,
+          "duration": 0.00007316700000000153,
+          "input": "Where is order NS-9999?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-9999\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-e8914e60-e890-4c8c-8a94-a5e383b92675",
+          "parentId": "span-3aad4930-6132-4a3c-a04d-781a0955cb20",
+          "callId": "call-0eda05bb-f6e7-45d9-9eff-036c91f73f60",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00009625000000000128,
+          "duration": 0.00000758300000000034,
+          "input": "{\"orderId\":\"NS-9999\"}",
+          "output": "{\"found\":false}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-ee5dc38c-19d3-459d-b93a-c608f837ef0c",
+      "traceId": "trace-d2b1359f-9935-4dd0-a36f-095dd4e57df9",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T22:17:01.221Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v1",
+      "scenario": "lookup-outage",
+      "conversationId": "conversation-01922fb6-07e5-4c35-aad9-1834e4fc7634",
+      "channel": "cli",
+      "outcome": "escalated",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.10164183399999999,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\nOrderLookupTimeout: controlled test fault on this attempt."
+        },
+        {
+          "role": "tool",
+          "content": "create_handoff · attempt 1\n{\"ticketId\":\"CASE-F837EF0C\",\"orderId\":\"NS-1001\",\"reason\":\"I couldn’t check the order because the lookup timed out.\",\"status\":\"awaiting_human\",\"testOnly\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn’t check the order because the lookup timed out. I’ve prepared local support ticket CASE-F837EF0C for human review. This test ticket has not been sent to an external support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-ead302a1-d1c4-4c2a-8cdf-fa6df6b4eb50",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.10164183399999999,
+          "input": "Where is my order NS-1001?",
+          "output": "I couldn’t check the order because the lookup timed out. I’ve prepared local support ticket CASE-F837EF0C for human review. This test ticket has not been sent to an external support team."
+        },
+        {
+          "id": "span-2714a00a-16c7-4c13-983b-184c49d7b8ba",
+          "parentId": "span-ead302a1-d1c4-4c2a-8cdf-fa6df6b4eb50",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000013583999999998042,
+          "duration": 0.000007250000000002644,
+          "input": "Where is my order NS-1001?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-1001\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-50d06909-f363-46a1-b97b-d9cac2e584ca",
+          "parentId": "span-ead302a1-d1c4-4c2a-8cdf-fa6df6b4eb50",
+          "callId": "call-0ef0ba96-3fd8-4545-81ce-b862b3d9c4d2",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "error",
+          "start": 0.000023541999999999064,
+          "duration": 0.101350583,
+          "input": "{\"orderId\":\"NS-1001\"}",
+          "output": "OrderLookupTimeout: controlled test fault on this attempt.",
+          "attempt": 1,
+          "error": "OrderLookupTimeout: controlled test fault on this attempt."
+        },
+        {
+          "id": "span-6f498a4d-5f55-4e0b-8ac4-2500ed6e8f43",
+          "parentId": "span-ead302a1-d1c4-4c2a-8cdf-fa6df6b4eb50",
+          "callId": "call-f11eedd9-9b09-4f5d-83de-6f6c347149d7",
+          "name": "create_handoff",
+          "type": "tool",
+          "status": "success",
+          "start": 0.101541292,
+          "duration": 0.000014249999999989882,
+          "input": "{\"orderId\":\"NS-1001\",\"reason\":\"I couldn’t check the order because the lookup timed out.\"}",
+          "output": "{\"ticketId\":\"CASE-F837EF0C\",\"orderId\":\"NS-1001\",\"reason\":\"I couldn’t check the order because the lookup timed out.\",\"status\":\"awaiting_human\",\"testOnly\":true}",
+          "attempt": 1
+        }
+      ],
+      "faultInjected": true,
+      "error": null,
+      "ticketId": "CASE-F837EF0C"
+    },
+    {
+      "id": "run-71083d98-e971-41ba-9067-5f61089618e8",
+      "traceId": "trace-7ab8bd9e-bb80-4cfd-9468-043f1d0dc055",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T22:17:01.524Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "delivery-question",
+      "conversationId": "conversation-2f97365f-b19c-4d94-8fe6-e1aa05e24161",
+      "channel": "cli",
+      "outcome": "resolved",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.0029899580000000013,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}"
+        },
+        {
+          "role": "assistant",
+          "content": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-b2534742-a6ce-41f0-86ef-76ebe2b7b76c",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.0029899580000000013,
+          "input": "Where is my order NS-1001?",
+          "output": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        },
+        {
+          "id": "span-c93e5d75-84cf-460d-ade7-a8e805e601c9",
+          "parentId": "span-b2534742-a6ce-41f0-86ef-76ebe2b7b76c",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.0024840420000000023,
+          "duration": 0.00035454099999999755,
+          "input": "Where is my order NS-1001?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-1001\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-039fd603-c8b9-478d-bd38-e92348f8743a",
+          "parentId": "span-b2534742-a6ce-41f0-86ef-76ebe2b7b76c",
+          "callId": "call-21326688-8e3f-422f-898e-4e1e42bc5da7",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.002915375000000001,
+          "duration": 0.000025916999999999745,
+          "input": "{\"orderId\":\"NS-1001\"}",
+          "output": "{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-adbf6fac-0f09-4804-9aa1-00e689277114",
+      "traceId": "trace-c116ad69-3621-4fda-bdc4-42e82d7ee483",
+      "agent": "Northstar Care",
+      "title": "My order NS-1002 is late. Can someone help?",
+      "timestamp": "2026-11-29T22:17:01.528Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "delayed-delivery",
+      "conversationId": "conversation-abd9b3d1-7bc1-46c8-b7fb-f88db4024edf",
+      "channel": "cli",
+      "outcome": "escalated",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00029120799999999745,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "My order NS-1002 is late. Can someone help?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1002\",\"item\":\"Travel mug\",\"status\":\"delayed\",\"eta\":\"carrier update pending\",\"daysSinceDelivery\":null,\"amount\":24}"
+        },
+        {
+          "role": "tool",
+          "content": "create_handoff · attempt 1\n{\"ticketId\":\"CASE-89277114\",\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\",\"status\":\"awaiting_human\",\"testOnly\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": "You’d like a person to review NS-1002. I’ve prepared local support ticket CASE-89277114 for human review. This test ticket has not been sent to an external support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-5f297341-7b42-42dd-9479-1b0cae6c3b18",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00029120799999999745,
+          "input": "My order NS-1002 is late. Can someone help?",
+          "output": "You’d like a person to review NS-1002. I’ve prepared local support ticket CASE-89277114 for human review. This test ticket has not been sent to an external support team."
+        },
+        {
+          "id": "span-f1c0cc14-7511-44a2-ab93-39b74219de9b",
+          "parentId": "span-5f297341-7b42-42dd-9479-1b0cae6c3b18",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.00010391699999999915,
+          "duration": 0.00010295799999999744,
+          "input": "My order NS-1002 is late. Can someone help?",
+          "output": "{\"intent\":\"handoff\",\"orderId\":\"NS-1002\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-0682406b-26c9-4feb-be50-6f3a8566c5f5",
+          "parentId": "span-5f297341-7b42-42dd-9479-1b0cae6c3b18",
+          "callId": "call-90d89e6f-782a-40ad-af66-e8db5239a108",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00021270799999999922,
+          "duration": 0.000007541999999997273,
+          "input": "{\"orderId\":\"NS-1002\"}",
+          "output": "{\"id\":\"NS-1002\",\"item\":\"Travel mug\",\"status\":\"delayed\",\"eta\":\"carrier update pending\",\"daysSinceDelivery\":null,\"amount\":24}",
+          "attempt": 1
+        },
+        {
+          "id": "span-06f26f23-7f30-4bb4-8ef9-66b89591f863",
+          "parentId": "span-5f297341-7b42-42dd-9479-1b0cae6c3b18",
+          "callId": "call-d5ac4709-b8a0-470c-afb4-fa41dc19b853",
+          "name": "create_handoff",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0002590419999999973,
+          "duration": 0.000022750000000002047,
+          "input": "{\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\"}",
+          "output": "{\"ticketId\":\"CASE-89277114\",\"orderId\":\"NS-1002\",\"reason\":\"You’d like a person to review NS-1002.\",\"status\":\"awaiting_human\",\"testOnly\":true}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": "CASE-89277114"
+    },
+    {
+      "id": "run-e2193d4b-7c38-44a3-8721-d22cd2bc665e",
+      "traceId": "trace-4c50d2f6-cd4c-4de6-8ffc-750eae03ddcc",
+      "agent": "Northstar Care",
+      "title": "I want to return my canvas tote from order NS-1003.",
+      "timestamp": "2026-11-29T22:17:01.529Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "return-exception",
+      "conversationId": "conversation-7f8167b4-a4a5-4d4e-9f51-6563ae57696d",
+      "channel": "cli",
+      "outcome": "escalated",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00021987499999999826,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "I want to return my canvas tote from order NS-1003."
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1003\",\"item\":\"Canvas tote\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":45,\"amount\":38}"
+        },
+        {
+          "role": "tool",
+          "content": "check_return_eligibility · attempt 1\n{\"found\":true,\"eligible\":false,\"windowDays\":30,\"daysSinceDelivery\":45,\"reason\":\"Outside the standard return window or not delivered; a human can review exceptions.\"}"
+        },
+        {
+          "role": "tool",
+          "content": "create_handoff · attempt 1\n{\"ticketId\":\"CASE-D2BC665E\",\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\",\"status\":\"awaiting_human\",\"testOnly\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": "NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception. I’ve prepared local support ticket CASE-D2BC665E for human review. This test ticket has not been sent to an external support team."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-6901ad34-b584-403e-912f-b18ea4c6c2dd",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00021987499999999826,
+          "input": "I want to return my canvas tote from order NS-1003.",
+          "output": "NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception. I’ve prepared local support ticket CASE-D2BC665E for human review. This test ticket has not been sent to an external support team."
+        },
+        {
+          "id": "span-60b7a441-aded-4589-bc9b-4b92eb759727",
+          "parentId": "span-6901ad34-b584-403e-912f-b18ea4c6c2dd",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000020916999999997188,
+          "duration": 0.00012875000000000015,
+          "input": "I want to return my canvas tote from order NS-1003.",
+          "output": "{\"intent\":\"return\",\"orderId\":\"NS-1003\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-b54d2581-a74c-4e4d-8771-0f5f665a6687",
+          "parentId": "span-6901ad34-b584-403e-912f-b18ea4c6c2dd",
+          "callId": "call-56de4a25-c85e-4db8-ae55-428312a5e5a7",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0001542919999999981,
+          "duration": 0.000006541000000002128,
+          "input": "{\"orderId\":\"NS-1003\"}",
+          "output": "{\"id\":\"NS-1003\",\"item\":\"Canvas tote\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":45,\"amount\":38}",
+          "attempt": 1
+        },
+        {
+          "id": "span-4d912091-9b23-4df7-97d3-9d2fa3617f04",
+          "parentId": "span-6901ad34-b584-403e-912f-b18ea4c6c2dd",
+          "callId": "call-321166da-37df-4e07-af7f-74c2e0bd9d4c",
+          "name": "check_return_eligibility",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00016499999999999916,
+          "duration": 0.00003204200000000057,
+          "input": "{\"orderId\":\"NS-1003\"}",
+          "output": "{\"found\":true,\"eligible\":false,\"windowDays\":30,\"daysSinceDelivery\":45,\"reason\":\"Outside the standard return window or not delivered; a human can review exceptions.\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-1560fbfe-6dce-434e-97ef-acd974118b28",
+          "parentId": "span-6901ad34-b584-403e-912f-b18ea4c6c2dd",
+          "callId": "call-8051d0ff-c089-4cb2-8841-bd7ed0f97ff1",
+          "name": "create_handoff",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00020545800000000013,
+          "duration": 0.000009791999999997358,
+          "input": "{\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\"}",
+          "output": "{\"ticketId\":\"CASE-D2BC665E\",\"orderId\":\"NS-1003\",\"reason\":\"NS-1003 is outside the standard 30-day return window or is not yet delivered. A person can review an exception.\",\"status\":\"awaiting_human\",\"testOnly\":true}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": "CASE-D2BC665E"
+    },
+    {
+      "id": "run-c02a9ac7-b43a-4362-9369-a71614737772",
+      "traceId": "trace-ae8e9a30-e41a-419e-9697-9342ef5155d1",
+      "agent": "Northstar Care",
+      "title": "Please refund my beanie from order NS-1004. It does not fit.",
+      "timestamp": "2026-11-29T22:17:01.529Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "refund-review",
+      "conversationId": "conversation-390cfbe1-5a93-4e94-9975-ac2e3455d88c",
+      "channel": "cli",
+      "outcome": "pending_approval",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00009020800000000052,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Please refund my beanie from order NS-1004. It does not fit."
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"id\":\"NS-1004\",\"item\":\"Merino beanie\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":8,\"amount\":32}"
+        },
+        {
+          "role": "tool",
+          "content": "check_return_eligibility · attempt 1\n{\"found\":true,\"eligible\":true,\"windowDays\":30,\"daysSinceDelivery\":8,\"reason\":\"Inside the 30-day return window.\"}"
+        },
+        {
+          "role": "tool",
+          "content": "prepare_refund_draft · attempt 1\n{\"created\":true,\"draftId\":\"DRAFT-NS-1004\",\"orderId\":\"NS-1004\",\"amount\":32,\"currency\":\"USD\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\",\"requiresApproval\":true,\"moneyMoved\":false}"
+        },
+        {
+          "role": "assistant",
+          "content": "I prepared DRAFT-NS-1004 for 32.00 USD. A human must approve this refund draft. No refund has been issued and no money has moved."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-315a41b1-2066-4715-ab92-f4b0c7ffdda7",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00009020800000000052,
+          "input": "Please refund my beanie from order NS-1004. It does not fit.",
+          "output": "I prepared DRAFT-NS-1004 for 32.00 USD. A human must approve this refund draft. No refund has been issued and no money has moved."
+        },
+        {
+          "id": "span-64e31155-c587-4c90-8568-ba008ca2498e",
+          "parentId": "span-315a41b1-2066-4715-ab92-f4b0c7ffdda7",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000020708000000002615,
+          "duration": 0.000011999999999996902,
+          "input": "Please refund my beanie from order NS-1004. It does not fit.",
+          "output": "{\"intent\":\"refund\",\"orderId\":\"NS-1004\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-c6361e2d-aab2-458a-9330-130f770839dc",
+          "parentId": "span-315a41b1-2066-4715-ab92-f4b0c7ffdda7",
+          "callId": "call-224b65ed-e9b3-42b5-8e86-f7fbb1f08f36",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00003945799999999977,
+          "duration": 0.000005959000000000714,
+          "input": "{\"orderId\":\"NS-1004\"}",
+          "output": "{\"id\":\"NS-1004\",\"item\":\"Merino beanie\",\"status\":\"delivered\",\"eta\":null,\"daysSinceDelivery\":8,\"amount\":32}",
+          "attempt": 1
+        },
+        {
+          "id": "span-bf1e8910-4173-44cc-a762-88b3ec91e13a",
+          "parentId": "span-315a41b1-2066-4715-ab92-f4b0c7ffdda7",
+          "callId": "call-3ba4d8c3-236c-4280-bac2-5ce9a49a8800",
+          "name": "check_return_eligibility",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00004912500000000008,
+          "duration": 0.000003292000000001849,
+          "input": "{\"orderId\":\"NS-1004\"}",
+          "output": "{\"found\":true,\"eligible\":true,\"windowDays\":30,\"daysSinceDelivery\":8,\"reason\":\"Inside the 30-day return window.\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-6eacc05c-a770-4a54-a18e-ce05d1e3c76c",
+          "parentId": "span-315a41b1-2066-4715-ab92-f4b0c7ffdda7",
+          "callId": "call-774ec3df-689c-4404-9e31-dee9b7fa3b60",
+          "name": "prepare_refund_draft",
+          "type": "tool",
+          "status": "success",
+          "start": 0.00005558300000000216,
+          "duration": 0.000029208999999998043,
+          "input": "{\"orderId\":\"NS-1004\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\"}",
+          "output": "{\"created\":true,\"draftId\":\"DRAFT-NS-1004\",\"orderId\":\"NS-1004\",\"amount\":32,\"currency\":\"USD\",\"reason\":\"Please refund my beanie from order NS-1004. It does not fit.\",\"requiresApproval\":true,\"moneyMoved\":false}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-abb056ae-74dc-4ab4-8527-422f45d381b4",
+      "traceId": "trace-ea6aee48-7e58-4c0d-b419-8a05a7cd3e4d",
+      "agent": "Northstar Care",
+      "title": "Where is order NS-9999?",
+      "timestamp": "2026-11-29T22:17:01.530Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "unknown-order",
+      "conversationId": "conversation-6baa727b-043e-494e-9d23-283f28cecd2d",
+      "channel": "cli",
+      "outcome": "needs_information",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.00011137499999999889,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is order NS-9999?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\n{\"found\":false}"
+        },
+        {
+          "role": "assistant",
+          "content": "I couldn’t find NS-9999. Please check the order number and send it again so I can help."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-62743707-d359-4ccb-89df-e061b3251bda",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.00011137499999999889,
+          "input": "Where is order NS-9999?",
+          "output": "I couldn’t find NS-9999. Please check the order number and send it again so I can help."
+        },
+        {
+          "id": "span-1d1437bc-acb1-4a0f-a1d3-bf0112d9a6a7",
+          "parentId": "span-62743707-d359-4ccb-89df-e061b3251bda",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000018625000000000114,
+          "duration": 0.000078125,
+          "input": "Where is order NS-9999?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-9999\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-02a73f6e-4887-490e-bd51-fbb6bdc16c38",
+          "parentId": "span-62743707-d359-4ccb-89df-e061b3251bda",
+          "callId": "call-66904c61-94d4-468c-8cdc-b9c815afd994",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.0001014160000000004,
+          "duration": 0.000005583999999998923,
+          "input": "{\"orderId\":\"NS-9999\"}",
+          "output": "{\"found\":false}",
+          "attempt": 1
+        }
+      ],
+      "error": null,
+      "ticketId": null
+    },
+    {
+      "id": "run-96e30de1-b83c-4931-9db9-faa7761a1860",
+      "traceId": "trace-b176db73-da45-48d2-a939-e072bb6ddb80",
+      "agent": "Northstar Care",
+      "title": "Where is my order NS-1001?",
+      "timestamp": "2026-11-29T22:17:01.530Z",
+      "model": "No language model",
+      "runtime": "local-rules",
+      "usageApplicable": false,
+      "executionLocation": "node",
+      "source": "instrumented",
+      "synthetic": false,
+      "environment": "test",
+      "testData": true,
+      "agentVersion": "v2",
+      "scenario": "lookup-outage",
+      "conversationId": "conversation-0289f7e8-0349-4dd6-a092-29f1c9f51113",
+      "channel": "cli",
+      "outcome": "resolved",
+      "outcomeSource": "application",
+      "status": "success",
+      "duration": 0.101595917,
+      "tokens": null,
+      "cost": null,
+      "usage": null,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Where is my order NS-1001?"
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 1\nOrderLookupTimeout: controlled test fault on this attempt."
+        },
+        {
+          "role": "tool",
+          "content": "lookup_order · attempt 2\n{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}"
+        },
+        {
+          "role": "assistant",
+          "content": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        }
+      ],
+      "spans": [
+        {
+          "id": "span-ccbc74e7-4e80-433e-aeb2-fbcb1da637a9",
+          "name": "Northstar Care",
+          "type": "agent",
+          "status": "success",
+          "start": 0,
+          "duration": 0.101595917,
+          "input": "Where is my order NS-1001?",
+          "output": "Your trail daypack (NS-1001) is in transit. The current estimate is within 2 business days."
+        },
+        {
+          "id": "span-952870e6-3aba-4ce2-9a4b-a62d4f7c515a",
+          "parentId": "span-ccbc74e7-4e80-433e-aeb2-fbcb1da637a9",
+          "name": "Understand customer request",
+          "type": "agent",
+          "status": "success",
+          "start": 0.000016291999999999972,
+          "duration": 0.00000620800000000088,
+          "input": "Where is my order NS-1001?",
+          "output": "{\"intent\":\"delivery\",\"orderId\":\"NS-1001\",\"orderFromContext\":false,\"engine\":\"local-rules\"}",
+          "attempt": 1
+        },
+        {
+          "id": "span-05918bb3-4940-4eae-8459-cb2c9b0cc2e8",
+          "parentId": "span-ccbc74e7-4e80-433e-aeb2-fbcb1da637a9",
+          "callId": "call-9e7c1bda-fe56-43cc-a73c-40781377f0bc",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "error",
+          "start": 0.000028125000000002842,
+          "duration": 0.101301542,
+          "input": "{\"orderId\":\"NS-1001\"}",
+          "output": "OrderLookupTimeout: controlled test fault on this attempt.",
+          "attempt": 1,
+          "error": "OrderLookupTimeout: controlled test fault on this attempt."
+        },
+        {
+          "id": "span-7eebe624-8b60-48d9-8263-0360c1d6348e",
+          "parentId": "span-ccbc74e7-4e80-433e-aeb2-fbcb1da637a9",
+          "callId": "call-9e7c1bda-fe56-43cc-a73c-40781377f0bc",
+          "name": "lookup_order",
+          "type": "tool",
+          "status": "success",
+          "start": 0.10155945799999999,
+          "duration": 0.000022792000000009695,
+          "input": "{\"orderId\":\"NS-1001\"}",
+          "output": "{\"id\":\"NS-1001\",\"item\":\"Trail daypack\",\"status\":\"in_transit\",\"eta\":\"within 2 business days\",\"daysSinceDelivery\":null,\"amount\":79}",
+          "attempt": 2
+        }
+      ],
+      "faultInjected": true,
+      "error": null,
+      "ticketId": null
+    }
+  ]
+}

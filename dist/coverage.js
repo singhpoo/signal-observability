@@ -35,8 +35,8 @@ export function assessCoverage(input = [], options = {}) {
       messages: ratio(records.filter(run => array(run.transcript).length > 0).length, total),
       timing: ratio(records.filter(run => measured(run.duration)).length, total),
       outcomes: ratio(records.filter(run => ['success', 'error', 'warning'].includes(run.status)).length, total),
-      tokens: ratio(records.filter(run => measured(run.tokens)).length, total),
-      cost: ratio(records.filter(run => measured(run.cost)).length, total),
+      tokens: {...ratio(records.filter(run => run.usageApplicable!==false&&measured(run.tokens)).length,records.filter(run=>run.usageApplicable!==false).length),notApplicable:records.filter(run=>run.usageApplicable===false).length},
+      cost: {...ratio(records.filter(run => run.usageApplicable!==false&&measured(run.cost)).length,records.filter(run=>run.usageApplicable!==false).length),notApplicable:records.filter(run=>run.usageApplicable===false).length},
       toolOutputs: ratio(steps.filter(span => present(span.output) && span.outputCaptured !== false).length, steps.length),
     };
     const agentAlerts = alerts.filter(rule => matchesAgent(rule, name));
@@ -53,7 +53,7 @@ export function assessCoverage(input = [], options = {}) {
         ['outcomes', 'Unknown execution outcomes', 'a recorded execution outcome'],
         ['tokens', 'Token usage not fully measured', 'measured token usage'],
         ['cost', 'Cost not fully measured', 'measured cost'],
-      ]) if (coverage[key].captured < total) add(key, label, `${total - coverage[key].captured} of ${total} records lack ${noun}.${key === 'tokens' || key === 'cost' ? ' This optional signal does not alone change core coverage.' : ''}`);
+      ]) if (coverage[key].captured < coverage[key].total) add(key, label, `${coverage[key].total - coverage[key].captured} of ${coverage[key].total} applicable records lack ${noun}.${key === 'tokens' || key === 'cost' ? ' This optional signal does not alone change core coverage.' : ''}`);
       if (coverage.toolOutputs.captured < steps.length) add('toolOutputs', 'Missing captured tool outputs', `${steps.length - coverage.toolOutputs.captured} of ${steps.length} recorded tool calls lack captured output. No missing tool calls are inferred.`);
       if (stamps.length < total) add('timestamps', 'Missing recorded timestamps', `${total - stamps.length} of ${total} records have no readable recorded timestamp. Last seen uses only captured timestamps.`);
     }

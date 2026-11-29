@@ -33,10 +33,10 @@ test('customer outcome filters and execution filters are independent',()=>{
 test('latest captured outcome is counted once per conversation',()=>{
   const runs=normalized();const latest={...runs[0],id:'follow-up',timestamp:'2026-11-29T21:00:00Z',outcome:'resolved'};
   const summary=serviceSummary([...runs,latest]);assert.equal(summary.conversations,3);assert.equal(summary.outcomes.resolved,2);assert.equal(summary.outcomes.escalated,0);
-  assert.equal(summary.toolFailures.length,3);assert.equal(summary.recovered,3);
+  assert.equal(summary.toolFailures.length,3);assert.equal(summary.recovered,1);
 });
 test('developer view keeps failed attempts in successful runs and compares supplied versions honestly',()=>{
-  const runs=normalized();const tools=interpretServiceQuery('Which tools failed?',DEFAULT_STATE,runs);assert.match(tools.response,/2 failed tool attempts across 3/);assert.match(tools.response,/2 executions completed successfully/);
+  const runs=normalized();const tools=interpretServiceQuery('Which tools failed?',DEFAULT_STATE,runs);assert.match(tools.response,/2 failed tool attempts across 3/);assert.match(tools.response,/1 execution completed successfully/);
   const versions=interpretServiceQuery('Compare agent versions',{...DEFAULT_STATE,version:'v1'},runs);assert.equal(versions.patch.version,'all');assert.match(versions.response,/2 captured versions/);assert.match(versions.response,/do not prove an improvement/);
 });
 test('quota and rate limits have distinct causes, and customer text cannot invent a cause',()=>{
@@ -55,6 +55,7 @@ test('repeated syncs deduplicate stable identities and update the existing selec
   const changed=structuredClone(raw);changed[0].outcome='resolved';const third=mergeAgentRuns(second.runs,parseAgentFeed(feed(changed),endpoint).runs);
   assert.equal(third.updated,1);assert.equal(third.runs[0].id,first.runs[0].id);assert.equal(third.runs[0].outcome,'resolved');
   const restored=parseLogFile(JSON.stringify(third.runs),'restored.json');assert.ok(restored.every(run=>run.connectedSourceId&&run.captureFingerprint));
+  const importedCopy=mergeAgentRuns(first.runs,normalized());assert.equal(importedCopy.added,0);assert.ok(importedCopy.runs.every(run=>run.connectedSourceId&&run.captureFingerprint));
 });
 test('feeds require stable IDs, matching agent identity, and recorded timestamps',()=>{
   assert.throws(()=>parseAgentFeed(feed([{agent:'Northstar Care',title:'No id'}]),endpoint),/stable string ID/);

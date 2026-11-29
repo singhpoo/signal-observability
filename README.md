@@ -6,7 +6,7 @@ A working agent observability prototype with a central conversation and supporti
 
 Alerts, workbook saves, and collection-policy changes appear as reviewable proposals in chat. Applying a proposal changes the saved local configuration. The supporting canvas always explains the source and available evidence.
 
-Connect the [Northstar Care customer service agent](https://github.com/singhpoo/northstar-care-agent) from **Data sources**. Preview its `signal.agent.v1` feed, then opt in to refreshing captures while the workspace is open. Supplied run identities prevent duplicates; collection policies apply to new or updated captures. The agent and its API key stay on its server. If a hosted browser cannot access a localhost feed, use local Signal or the agent’s export. A recorded API-access capture is also available from the connection panel for review before import.
+Try the keyless [Northstar Care customer service agent](https://github.com/singhpoo/northstar-care-agent), included at `care/` in this build. It runs local rules and order/policy tools, records actual execution, and uses no language model or API key. From **Data sources**, open the agent, run its sample conversations, preview this browser’s captures, then connect. Signal follows those captures on the same origin. The standalone Node edition can also connect through its `signal.agent.v1` HTTP feed. Collection policies apply to new or updated captures, and stable identities prevent duplicates. A recorded twelve-scenario local capture is available for preview before import.
 
 Customer-service views distinguish reported customer outcomes from execution success, preserve agent version and environment, expose failed tool attempts in recovered runs, and give specific next actions for captured API failures. See [hands-on findings and verification limits](docs/DOGFOODING.md).
 
@@ -49,7 +49,7 @@ The included request transcript comes from this chat. Its execution outcome, tim
 
 The demo analyst uses deterministic query and operation engines in the browser. It supports the requests above and common variations; it is not connected to an LLM. Unsupported requests receive an explanation. Alerts evaluate captured records while the workspace is used; they do not run in the background or deliver external notifications. Coverage checks captured fields and configured local rules. An opted-in connection separately verifies access to its agent feed; this does not establish agent execution health. Collection policies transform new imports and changed feed captures, not running agents. This prototype has no server-side ingestion service, unattended monitoring, production authentication, or shared database.
 
-Imported logs and chat history stay in browser local storage. Imports and connected captures are not uploaded. Exports contain only the selected records. The Data sources panel explains provenance, lets you view one source, and removes imported records without changing the original files. Removing imports also disconnects a feed so polling cannot immediately restore removed records. The explicitly named example capture in `dist/examples/` contains only the development agent’s recorded access failures with fictional customer prompts. Use the source filter or chat to separate recorded data from demos.
+Imported logs and chat history stay in browser local storage. Imports and connected captures are not uploaded. Exports contain only the selected records. The Data sources panel explains provenance, lets you view one source, and removes imported records without changing the original files. Removing imports also disconnects a feed so polling cannot immediately restore removed records. The explicitly named examples in `dist/examples/` contain measured keyless development executions and historical API access failures with fictional customer prompts. Local-agent API usage is explicitly not applicable, rather than missing or estimated. Use the source filter or chat to separate recorded data from demos.
 
 The product changes were informed by official vendor issue reports and troubleshooting documentation, rather than invented CSAT scores. See [research and evidence mapping](docs/RESEARCH.md) for source links, historical qualifications, and implemented responses.
 
@@ -89,6 +89,8 @@ Use **Import your logs**, **Data sources**, or **Add context**. Before adding an
 - `dist/import.js`: bounded log and transcript parsing.
 - `dist/data.js`: reproducible demo scenarios and the authentic request.
 - `dist/service.js`: customer outcomes, tool reliability, version comparisons, and failure diagnosis.
+- `dist/care/`: the exported keyless customer service agent; its shared core comes from the Northstar repository.
+- `dist/format.js`: measurement-aware duration formatting, including fast local executions.
 - `dist/connection.js`, `dist/onboarding.js`: validated agent feeds, reviewed onboarding, deduplication, and browser polling.
 - `dist/styles.css`, `dist/conversation.css`, `dist/controls.css`: responsive central conversation and side canvas.
 - `vercel.json`: Vercel static hosting configuration; publishes only `dist/`.

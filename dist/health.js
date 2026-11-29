@@ -50,8 +50,8 @@ export function inspectDataset(input = []) {
   const coverage = {
     outcomes: ratio(runs.filter(knownOutcome).length, total),
     duration: ratio(runs.filter(run => measured(run.duration)).length, total),
-    tokens: ratio(runs.filter(run => measured(run.tokens)).length, total),
-    cost: ratio(runs.filter(run => measured(run.cost)).length, total),
+    tokens: {...ratio(runs.filter(run => run.usageApplicable!==false&&measured(run.tokens)).length,runs.filter(run=>run.usageApplicable!==false).length),...(runs.some(run=>run.usageApplicable===false)?{notApplicable:runs.filter(run=>run.usageApplicable===false).length}:{})},
+    cost: {...ratio(runs.filter(run => run.usageApplicable!==false&&measured(run.cost)).length,runs.filter(run=>run.usageApplicable!==false).length),...(runs.some(run=>run.usageApplicable===false)?{notApplicable:runs.filter(run=>run.usageApplicable===false).length}:{})},
     transcripts: ratio(entries.filter(entry => entry.messages.length > 0).length, total),
   };
   const issues = [];
@@ -62,7 +62,7 @@ export function inspectDataset(input = []) {
   const missingOutcomes = runs.filter(run => !knownOutcome(run));
   addIssue('missing-outcomes', 'info', 'Some execution outcomes are unrecorded', `${missingOutcomes.length} of ${total} records have no known execution outcome. They are excluded from success-rate measurements.`, missingOutcomes);
   for (const [field, label] of [['duration', 'duration'], ['tokens', 'token usage'], ['cost', 'cost']]) {
-    const affected = runs.filter(run => !measured(run[field]));
+    const affected = runs.filter(run => !(['tokens','cost'].includes(field)&&run.usageApplicable===false)&&!measured(run[field]));
     addIssue(`missing-${field}`, 'info', `Some ${label} is unmeasured`, `${affected.length} of ${total} records have no measured ${label}. Missing values are excluded from measurements; an explicit zero remains a measurement.`, affected);
   }
   const missingMessages = entries.filter(entry => !entry.messages.length).map(entry => entry.run);

@@ -1,9 +1,12 @@
 /** Local demo query routing. No requests leave the browser. */
+import {formatDuration} from './format.js';
 export const DEFAULT_STATE = Object.freeze({
   page: 'overview', metric: 'volume', range: '7d', status: 'all',
   agent: 'all', source: 'all', search: '', chart: 'line', groupBy: 'time', selectedRunId: null, showHealth: false,
   minDuration: null, minCost: null, minTokens: null,
   outcome:'all',version:'all',environment:'all',toolErrors:false,serviceView:'',
+  runtime:'all',
+  connectionId:'all',
 });
 
 const AGENT_NAMES = ['Research agent', 'Support agent', 'Code agent', 'Orchestrator'];
@@ -11,7 +14,7 @@ const RANGE_MS = { '24h': 86400000, '7d': 604800000, '30d': 2592000000 };
 const measured = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const stamp = run => Date.parse(run.timestamp);
 const money = value => `$${value.toFixed(2)}`;
-const seconds = value => value === null ? 'not measured' : `${value.toFixed(1)}s`;
+const seconds = value => formatDuration(value,{missing:'not measured'});
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const isSynthetic = run => run.source === 'mock' || run.synthetic === true;
 const hasConversation = run => Array.isArray(run.transcript) && run.transcript.length > 0;
@@ -28,6 +31,8 @@ export function getFilteredRuns(runs, state = DEFAULT_STATE) {
     if (state.status && state.status !== 'all' && run.status !== state.status) return false;
     if (state.outcome && state.outcome !== 'all' && run.outcome !== state.outcome) return false;
     if (state.version && state.version !== 'all' && run.agentVersion !== state.version) return false;
+    if (state.runtime && state.runtime !== 'all' && run.runtime !== state.runtime) return false;
+    if (state.connectionId && state.connectionId !== 'all' && run.connectedSourceId !== state.connectionId) return false;
     if (state.environment && state.environment !== 'all' && run.environment !== state.environment) return false;
     if (state.toolErrors && !(run.spans||[]).some(span=>span.type==='tool'&&span.status==='error')) return false;
     for (const [filter, field] of [['minDuration', 'duration'], ['minCost', 'cost'], ['minTokens', 'tokens']]) {
@@ -65,6 +70,7 @@ export function summarize(runs = []) {
     measured: durations.length,
     costMeasured: runs.filter(run => measured(run.cost)).length,
     tokensMeasured: runs.filter(run => measured(run.tokens)).length,
+    usageNotApplicable:runs.filter(run=>run.usageApplicable===false).length,
   };
 }
 
@@ -97,7 +103,9 @@ function healthResponse(runs, state, query) {
     ? `For ${scope}, there are ${summary.total} records with ${messageCount} captured messages across ${conversations} conversations: ${synthetic} demo records, ${chats} chat transcripts, and ${imports} non-demo imports. ${coverage}`
     : `No records match ${scope}. This view has 0 captured messages. ${coverage} Check the source and date filters, or import a log; an empty view alone does not establish that an agent failed.`;
   if (/\b(?:cost|spend|price)\b/.test(query)) {
-    response += summary.costMeasured < summary.total
+    response += summary.usageNotApplicable===summary.total&&summary.total
+      ? ' API cost and token usage do not apply to these local rule-based executions. No language model was called.'
+      : summary.costMeasured < summary.total
       ? ` ${summary.total - summary.costMeasured} record${summary.total - summary.costMeasured === 1 ? ' has' : 's have'} no captured cost. Token counts alone do not establish a price; missing cost stays unmeasured.`
       : summary.total ? ' Every matching record has a captured cost. An explicit zero is preserved as zero.' : ' No matching cost records are available.';
   }
@@ -272,7 +280,7 @@ function routeQuery(query, state = DEFAULT_STATE, runs = []) {
     patch.page = conversationSelection ? 'conversations' : 'runs';
     const sourceDescription = selected.source === 'mock' ? 'This is a sample run' : selected.source === 'transcript' ? 'This is a chat transcript' : isSynthetic(selected) ? 'This is an imported demo log' : 'This is an imported log';
     const outcome = ['success', 'error', 'warning'].includes(selected.status) ? selected.status : 'outcome unrecorded';
-    return { patch, response: `Opened “${selected.title}” (${selected.id}). ${sourceDescription} from ${selected.agent}: ${outcome}, duration ${seconds(selected.duration)}${measured(selected.cost) ? `, cost ${money(selected.cost)}` : ', cost not measured'}. You can inspect its available transcript and recorded steps.`, suggestions: ['Show failed runs', 'Compare latency by agent', 'Show all runs'] };
+    return { patch, response: `Opened “${selected.title}” (${selected.id}). ${sourceDescription} from ${selected.agent}: ${outcome}, duration ${seconds(selected.duration)}${selected.usageApplicable===false?', API cost not applicable':measured(selected.cost) ? `, cost ${money(selected.cost)}` : ', cost not measured'}. You can inspect its available transcript and recorded steps.`, suggestions: ['Show failed runs', 'Compare latency by agent', 'Show all runs'] };
   }
 
   if (!recognized) return {
@@ -302,8 +310,8 @@ function routeQuery(query, state = DEFAULT_STATE, runs = []) {
     const metricText = {
       volume: `${summary.total} runs`,
       latency: `average duration ${seconds(summary.avgDuration)} and p95 ${seconds(summary.p95)}`,
-      cost: summary.costMeasured ? `${money(summary.cost)} total recorded cost` : 'cost not measured',
-      tokens: summary.tokensMeasured ? `${summary.tokens.toLocaleString('en-US')} recorded tokens` : 'token usage not measured',
+      cost: summary.usageNotApplicable===summary.total&&summary.total?'API cost not applicable; no language model was used':summary.costMeasured ? `${money(summary.cost)} total recorded cost` : 'cost not measured',
+      tokens: summary.usageNotApplicable===summary.total&&summary.total?'API tokens not applicable; no language model was used':summary.tokensMeasured ? `${summary.tokens.toLocaleString('en-US')} recorded tokens` : 'token usage not measured',
       errors: summary.outcomesMeasured ? `${summary.errors} failed runs out of ${summary.outcomesMeasured}${summary.unknown ? ' recorded outcomes' : ''} (${(summary.errors / summary.outcomesMeasured * 100).toFixed(1)}%)${summary.unknown ? `; ${summary.unknown} outcome${summary.unknown === 1 ? '' : 's'} unrecorded` : ''}` : 'execution outcomes not recorded',
     }[next.metric];
     response = `Showing ${next.metric} ${next.groupBy === 'agent' ? 'by agent' : 'over time'} for ${scope}: ${metricText}.`;

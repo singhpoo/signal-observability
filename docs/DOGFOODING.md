@@ -27,10 +27,18 @@ The resulting investigation showed **API credits exhausted** with its supporting
 
 Automated checks cover independent customer/execution filters, stale failure-context reset for PM questions, latest-per-conversation outcomes, retry visibility, version sample qualifications, quota versus rate-limit diagnosis, endpoint validation, stable-ID upserts, feed identity validation, metadata redaction, and saved workbook dimensions.
 
-## Remaining verification
+## Earlier model-backed verification
 
-1. Fund the API project or select a funded key through secure setup.
-2. Run the live v1 and v2 scenario commands; inspect their actual tool calls and outcomes in Signal.
-3. Investigate any real agent defects those runs reveal and verify the repair through a second captured run.
+The original model-backed scenario suite could not pass the exhausted API quota. The user's subsequent keyless direction removes that dependency from the default workflow; the optional model implementation remains unverified and separate.
 
-The goal remains incomplete until successful live customer-service runs and their investigation have been verified.
+## Keyless workflow requested by the user
+
+The user subsequently asked to run without an API key. Northstar Care now defaults to a bounded local rule engine and executes actual order, policy, refund-draft, and handoff functions. The optional model implementation is isolated behind an explicit engine choice. A browser edition shares the same core and is included at `care/`; it records actual local execution into a browser capture source that Signal can preview and follow on the same origin.
+
+Both versions' six scenarios were executed with the API key and base URL removed from the process. All twelve completed their required checks. The archived local capture contains 24 tool attempts: two deliberately injected timeouts, a v1 handoff, and a successful v2 retry. Its latest outcomes are three answered, five human-review, two needs-information, and two pending-approval conversations. No model calls were made.
+
+Inspecting this evidence exposed two additional product issues. First, missing API usage was the wrong explanation for a local agent: Signal now preserves an explicit applicability flag, shows N/A, and excludes these records from token/cost capture gaps. Second, the earlier recovery count treated a successful handoff as a recovered tool. Recovery now requires a successful retry of the same supplied call, or explicit attempt evidence; the local capture has one recovered execution rather than two. Subsecond execution timings now use milliseconds, so fast local runs do not appear to take zero seconds.
+
+The browser capture source uses explicit preview and connection, stable-ID upserts, source/runtime filters, and the existing collection policies. The default workflow needs no model key or remote ingestion service. The earlier requirement to fund an API project no longer applies to this keyless workflow.
+
+Remaining verification is browser interaction with the keyless agent and its Signal views, followed by publication of the current static build. The browser was handed to the user for Vercel identity verification and has not yet been returned; no browser verification of the new keyless edition is claimed at this point.
