@@ -1,5 +1,7 @@
 # Signal
 
+[Open Signal](https://signal-observability.vercel.app/) · [GitHub repository](https://github.com/singhpoo/signal-observability)
+
 A working agent observability prototype with a central conversation and supporting evidence canvas. Chat controls eight fixed capabilities: Overview, Agent logs, Analytics, Alerts, Workbooks, Coverage, Collection rules, and Conversations. It keeps investigation context as charts, filters, and inspected records change beside the conversation.
 
 Alerts, workbook saves, and collection-policy changes appear as reviewable proposals in chat. Applying a proposal changes the saved local configuration. The supporting canvas always explains the source and available evidence.
@@ -84,6 +86,8 @@ Use **Import your logs**, **Data sources**, or **Add context**. Before adding an
 The deployable output is the buildless `dist/` directory. The Google Fonts stylesheet is optional; system fonts serve as fallback.
 
 ## Deployment
+
+Production is live at [signal-observability.vercel.app](https://signal-observability.vercel.app/). The current app was published directly from `dist/` using Vercel Drop. The GitHub repository is not connected to Vercel yet, so pushing a commit does not automatically update production.
 
 The repository is configured for Vercel's Other framework preset, with no build or install command and `dist` as the output directory. After connecting the GitHub repository, Vercel can deploy updates from `main` automatically.
 
