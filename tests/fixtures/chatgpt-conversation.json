@@ -1,0 +1,11 @@
+{
+  "title":"Investigate a missing trace",
+  "create_time":1795978800,
+  "current_node":"answer",
+  "mapping":{
+    "root":{"parent":null,"children":["request"],"message":null},
+    "request":{"parent":"root","children":["old-answer","answer"],"message":{"author":{"role":"user"},"create_time":1795978800,"content":{"content_type":"text","parts":["Why is the trace missing its last tool output?"]}}},
+    "old-answer":{"parent":"request","children":[],"message":{"author":{"role":"assistant"},"create_time":1795978810,"content":{"content_type":"text","parts":["This obsolete branch should not appear."]}}},
+    "answer":{"parent":"request","children":[],"message":{"author":{"role":"assistant"},"create_time":1795978820,"content":{"content_type":"text","parts":["The collector stopped before the tool returned. Check the final recorded span and the collector status."]}}}
+  }
+}

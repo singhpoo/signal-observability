@@ -1,0 +1,10 @@
+{
+  "agent":"Collector check",
+  "title":"Verify a recorded tool timeout",
+  "timestamp":"2026-11-29T18:30:00Z",
+  "status":"error",
+  "duration":15.5,
+  "tokens":800,
+  "cost":0.002,
+  "error":"The tool exceeded its 15-second timeout."
+}

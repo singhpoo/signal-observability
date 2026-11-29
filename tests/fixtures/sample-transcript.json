@@ -1,0 +1,9 @@
+{
+  "agent": "Release assistant",
+  "title": "Review release readiness",
+  "status": "success",
+  "messages": [
+    {"role": "user", "content": "Which checks are needed before the release?"},
+    {"role": "assistant", "content": "Review the critical user flows, confirm the checks pass, and inspect the release notes."}
+  ]
+}
