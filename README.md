@@ -1,6 +1,6 @@
 # Signal
 
-[Open Signal](https://signal-observability.vercel.app/) · [GitHub repository](https://github.com/singhpoo/signal-observability)
+[Open Signal](https://signal-observability.vercel.app/) · [Try Northstar Care](https://signal-observability.vercel.app/care) · [GitHub repository](https://github.com/singhpoo/signal-observability)
 
 A working agent observability prototype with a central conversation and supporting evidence canvas. Chat controls eight fixed capabilities: Overview, Agent logs, Analytics, Alerts, Workbooks, Coverage, Collection rules, and Conversations. It keeps investigation context as charts, filters, and inspected records change beside the conversation.
 

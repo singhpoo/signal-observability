@@ -59,4 +59,10 @@ This exercise exposed and fixed additional friction:
 
 Signal’s 131 automated tests and syntax checks passed after these changes. Northstar’s twelve tests passed, including keyless execution with network access forbidden and the grounded delayed-order handoff. The exported browser edition identifies Northstar source commit `96a4a1952c9b2aea98b653972d396df29110b2fb` with a clean source tree.
 
-Publication and verification of this current static build remain outstanding; the existing public deployment predates the keyless edition.
+## Public deployment on December 1, 2026
+
+Vercel served the agent directory at `/care`. The page initially requested the workspace’s JavaScript from the site root, so clicking the sample button had no effect. The browser export now uses `/care/` as its base and links directly to the hosted Signal workspace. A regression test checks asset and onboarding URLs for both spellings of the directory and its index document.
+
+On the public site, the agent executed six cases in each version. Signal previewed and connected all twelve runs. The PM chat reported three answered conversations, five for human review, two awaiting approval, and two requesting more information. The developer chat found two failed tool attempts out of 24. In the v2 trace, the failed lookup and successful retry shared a call ID. The v1 timeout opened a local handoff. Both version cards showed their six-run sample sizes. [Published customer agent](https://signal-observability.vercel.app/care) · [Signal workspace](https://signal-observability.vercel.app/)
+
+A new two-message refund request produced a $32 draft for human approval. The connected overview updated to fourteen runs across thirteen conversations and retained the latest outcome on reload. At a 902-pixel browser width, the chat remained between the navigation rail and the supporting evidence.

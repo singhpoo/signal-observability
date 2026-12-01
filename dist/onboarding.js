@@ -13,6 +13,12 @@ export function createAgentConnection({escape,icon,initial,getRuns,getRules,onDa
     const target=document.querySelector('#agent-connection-badge');
     if(target)target.innerHTML=connection?`<button class="connection-nav ${error||!fresh()?'stale':''}" data-action="sources"><span class="connection-dot"></span>${escape(statusText())}</button>`:'';
     const status=document.querySelector('#agent-connection-status');if(status){status.textContent=error||statusText();status.classList.toggle('error',Boolean(error));}
+    const dialog = document.querySelector('#sources-dialog');
+    if (dialog?.open) {
+      for (const button of dialog.querySelectorAll('[data-action="sync-agent"], [data-action="preview-agent"], [data-action="preview-browser-agent"]')) {
+        button.disabled = busy;
+      }
+    }
   }
   function card(){
     const browserSource=endpoint===BROWSER_AGENT_ENDPOINT;
@@ -41,15 +47,35 @@ export function createAgentConnection({escape,icon,initial,getRuns,getRules,onDa
     const collected=applyCollectionRules(incoming,getRules());
     const merged=mergeAgentRuns(getRuns(),collected.runs);
     connection={endpoint:feed.endpoint,name:feed.agent.name,sourceId:feed.sourceId,runtime:feed.agent.runtime,lastSyncAt:new Date().toISOString(),seen:feed.runs.map(run=>[captureKey(run),run.captureFingerprint])};
-    error='';draft=null;endpoint=feed.endpoint;
+    error='';
+    if (first) { draft = null; endpoint = feed.endpoint; }
     if(scopeChanged||merged.added||merged.updated)onData(merged.runs,{first:scopeChanged,agent:feed.agent,sourceId:feed.sourceId,added:merged.added,updated:merged.updated,report:collected.report});
     if(scopeChanged||incoming.length)onSave({connectionChanged:first,restoreImports:first});nodes();return merged;
   }
-  async function sync(){
-    if(busy||!connection||document.hidden||document.querySelector('#sources-dialog')?.open)return;busy=true;nodes();
-    try{accept(await fetchAgentFeed(connection.endpoint));}
-    catch(cause){error=cause.name==='TypeError'?'The feed is unavailable. Captured runs remain in this browser; check the agent server and its allowed origins.':cause.message;}
-    finally{busy=false;nodes();}
+  async function sync({ manual = false } = {}) {
+    const dialogOpen = () => Boolean(document.querySelector('#sources-dialog')?.open);
+    const reviewingSource = () => !manual && dialogOpen();
+    if (busy || !connection || document.hidden || reviewingSource()) return;
+
+    const selected = connection;
+    let refreshPanel = false;
+    busy = true;
+    nodes();
+    try {
+      const feed = await fetchAgentFeed(selected.endpoint);
+      if (selected !== connection || reviewingSource()) return;
+      refreshPanel = manual && dialogOpen();
+      if (refreshPanel) endpoint = document.querySelector('#agent-endpoint')?.value ?? endpoint;
+      accept(feed);
+    } catch (cause) {
+      if (selected === connection && !reviewingSource()) {
+        error = cause.name === 'TypeError' ? 'The feed is unavailable. Check the agent server and its allowed origins.' : cause.message;
+      }
+    } finally {
+      busy = false;
+      if (refreshPanel) onSources();
+      nodes();
+    }
   }
   function start(){clearInterval(timer);if(connection)timer=setInterval(()=>{void sync();},5000);}
   function disconnect({persist=true}={}){connection=null;draft=null;error='';clearInterval(timer);if(persist)onSave({connectionChanged:true});nodes();}
@@ -57,7 +83,7 @@ export function createAgentConnection({escape,icon,initial,getRuns,getRules,onDa
     if(action==='preview-browser-agent'){void preview(BROWSER_AGENT_ENDPOINT);return true;}
     if(action==='preview-agent'){void preview();return true;}
     if(action==='connect-agent'){if(draft){try{accept(draft,{first:true});start();document.querySelector('#sources-dialog')?.close();}catch(cause){error=cause.message;onSources();}}return true;}
-    if(action==='sync-agent'){void sync();return true;}
+    if (action === 'sync-agent') { void sync({ manual: true }); return true; }
     if(action==='disconnect-agent'){disconnect();onSources();return true;}
     if(action==='cancel-agent-preview'){draft=null;onSources();return true;}
     return false;
