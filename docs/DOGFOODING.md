@@ -1,6 +1,6 @@
 # Using Signal as the Northstar Care team
 
-Date: November 29, 2026. Agent: [Northstar Care](https://github.com/singhpoo/northstar-care-agent). User roles exercised: developer investigating failures and PM reviewing customer outcomes.
+The Northstar Care team workflow was exercised on November 29 and December 1, 2026, from the perspective of a developer investigating failures and a PM reviewing customer outcomes. [Customer agent repository](https://github.com/singhpoo/northstar-care-agent)
 
 ## Evidence and limits
 
@@ -66,3 +66,7 @@ Vercel served the agent directory at `/care`. The page initially requested the w
 On the public site, the agent executed six cases in each version. Signal previewed and connected all twelve runs. The PM chat reported three answered conversations, five for human review, two awaiting approval, and two requesting more information. The developer chat found two failed tool attempts out of 24. In the v2 trace, the failed lookup and successful retry shared a call ID. The v1 timeout opened a local handoff. Both version cards showed their six-run sample sizes. [Published customer agent](https://signal-observability.vercel.app/care) · [Signal workspace](https://signal-observability.vercel.app/)
 
 A new two-message refund request produced a $32 draft for human approval. The connected overview updated to fourteen runs across thirteen conversations and retained the latest outcome on reload. At a 902-pixel browser width, the chat remained between the navigation rail and the supporting evidence.
+
+Source review also exposed a blocked **Sync now** button. Signal now defers background reads while the dialog is open and honors an explicit refresh. The regression test covers a read already in flight when the dialog opens. In the published app, a new return-policy question arrived during review. Clicking **Sync now** advanced the import count from 16 to 17 and kept the dialog open. The Northstar source then showed 15 runs across 14 conversations, with four answered, five for human review, three awaiting approval, and two requesting information. The developer view counted 28 tool attempts, including two injected failures and one recovered execution.
+
+The final release passed 132 Signal tests and 13 agent tests. All 32 files served by the public alias matched the deployed Git revision by SHA-256 and expected content type. [Vercel deployment](https://vercel.com/singhpoo/signal-observability/8xxAKDpLUrCT5r7o1n4hhhHRX9tb) · [Signal release source](https://github.com/singhpoo/signal-observability/commit/7ab2e04a98dbabfcfc36aaab205ec7c0a915f4a9) · [Agent release source](https://github.com/singhpoo/northstar-care-agent/commit/0656b8d794de7b7eb7b96ab548df3957d38d97a6)
